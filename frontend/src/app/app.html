@@ -1,0 +1,13 @@
+<header class="masthead">Entre Estantes</header>
+<main>
+  <h1>Entre Estantes</h1>
+  <p>Biblioteca digital para consultar el catálogo y reservar libros físicos.</p>
+  <p class="status" role="status">
+    @switch (status()) {
+      @case ('checking') { Comprobando la conexión… }
+      @case ('ready') { Conexión con la biblioteca disponible. }
+      @case ('unavailable') { La biblioteca no responde. Revisa el entorno local. }
+    }
+  </p>
+  <router-outlet />
+</main>

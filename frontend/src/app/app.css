@@ -1,0 +1,5 @@
+:host { display: block; }
+.masthead { background: #492638; color: #fff9ef; padding: 1rem clamp(1rem, 5vw, 4rem); font: bold 1.2rem Georgia, serif; }
+main { padding: clamp(2rem, 6vw, 5rem) clamp(1rem, 5vw, 4rem); }
+h1 { color: #492638; margin: 0; font: bold clamp(2rem, 4.5vw, 3.4rem)/1.1 Georgia, serif; }
+.status { margin-top: 1.5rem; font-weight: 600; }

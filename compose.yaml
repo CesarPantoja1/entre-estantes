@@ -1,0 +1,62 @@
+name: entre-estantes
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-entre_estantes}
+      POSTGRES_USER: ${POSTGRES_USER:-entre_estantes}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-entre_estantes_local}
+    volumes:
+      - datos-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 4s
+      timeout: 3s
+      retries: 15
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-entre_estantes}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-entre_estantes}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-entre_estantes_local}
+    depends_on:
+      db:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: rebuild
+          path: ./backend
+          ignore:
+            - target/
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-4200}:4200"
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4200/api/health').then(async r => { if (!r.ok || (await r.json()).status !== 'UP') process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 20s
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+          ignore:
+            - proxy.conf.json
+        - action: rebuild
+          path: ./frontend/package-lock.json
+        - action: rebuild
+          path: ./frontend/angular.json
+        - action: rebuild
+          path: ./frontend/src/proxy.conf.json
+
+volumes:
+  datos-postgres:

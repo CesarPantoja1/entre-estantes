@@ -1,0 +1,23 @@
+name: Historia de usuario
+description: Proponer un incremento que se pueda probar
+body:
+  - type: textarea
+    id: historia
+    attributes:
+      label: Historia
+      placeholder: Como lector, quiero buscar por autor para encontrar libros disponibles.
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      description: Escribe resultados verificables e incluye el caso de error más importante.
+      placeholder: Dado un catálogo con libros de prueba, al buscar un autor se muestran solo sus títulos.
+    validations:
+      required: true
+  - type: textarea
+    id: alcance
+    attributes:
+      label: Alcance y referencias
+      description: Añade dependencias, pantallas de referencia o reglas de negocio relevantes.
