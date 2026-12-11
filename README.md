@@ -1,8 +1,35 @@
 # Entre Estantes
 
-Proyecto de portafolio para gestionar el catálogo y la circulación de libros físicos. El lector consulta el catálogo y reserva libros, el personal registra retiros y devoluciones, y el gerente administra los títulos y ejemplares.
+Sistema de biblioteca para buscar y reservar libros, gestionar ejemplares y registrar préstamos y devoluciones.
 
-El estado inicial del código es **EE-00**. Incluye una pantalla de verificación que consulta Spring Boot y comprueba que el backend está conectado a PostgreSQL. El catálogo se implementará en EE-01.
+[Desarrollo local](#desarrollo-local) · [Arquitectura](#arquitectura) · [Flujo de ramas](#flujo-de-ramas) · [Integración continua](#integración-continua)
+
+> [!NOTE]
+> **EE-00 · Base técnica.** La pantalla inicial comprueba la conexión entre Angular, Spring Boot y PostgreSQL. El primer incremento funcional será **EE-01 · Catálogo**.
+
+| Vista prevista | Qué podrá hacer |
+| --- | --- |
+| **Lector** | Explorar el catálogo, reservar un libro y consultar sus préstamos. |
+| **Personal** | Confirmar retiros, registrar devoluciones y gestionar el mantenimiento. |
+| **Gerente** | Administrar títulos, ejemplares y disponibilidad. |
+
+## Arquitectura
+
+Angular, Spring Boot y PostgreSQL se levantan como tres servicios de Docker Compose. Angular sirve la interfaz y reenvía las llamadas a `/api`. El backend usa Spring Data JPA con Hibernate para persistencia y Flyway para versionar el esquema. Las primeras entidades y migraciones llegarán con el catálogo.
+
+```mermaid
+sequenceDiagram
+    actor Lector as Navegador
+    participant Web as Angular 22
+    participant API as Spring Boot 4.1 · Java 21
+    participant DB as PostgreSQL 17
+    Lector->>Web: Abre la aplicación en localhost:4200
+    Web->>API: GET /api/health mediante el proxy
+    API->>DB: Comprueba la conexión
+    DB-->>API: Conexión disponible
+    API-->>Web: 200 · UP
+    Web-->>Lector: Muestra el estado de la conexión
+```
 
 ## Desarrollo local
 
@@ -14,20 +41,65 @@ docker compose up --build --wait
 
 Abre [la aplicación local](http://localhost:4200). Debe indicar que la conexión con la biblioteca está disponible. También puedes consultar [el estado de la API](http://localhost:4200/api/health) a través del proxy de Angular.
 
-Para personalizar el puerto o los datos de conexión, copia `.env.example` a `.env` y ajusta sus valores. La configuración incluida es de desarrollo local. Si cambias las credenciales después de inicializar el volumen de PostgreSQL, actualiza también el usuario de la base existente.
+<details>
+<summary>Configuración y recarga durante el desarrollo</summary>
 
-Para trabajar con sincronización al guardar, usa `docker compose up --build --watch`. Compose sincroniza el código de Angular y reconstruye el backend cuando cambia. Con `docker compose down` puedes detener el entorno y conservar el volumen de datos.
+Para personalizar el puerto o la conexión, copia `.env.example` a `.env`. Si cambias las credenciales después de inicializar el volumen de PostgreSQL, actualiza también el usuario de la base existente.
 
-## Pruebas
+Usa `docker compose up --build --watch` para sincronizar los cambios de Angular y reconstruir el backend al guardar. `docker compose down` detiene el entorno y conserva el volumen de datos.
 
-- **Frontend.** Con Node 24.20.0, ejecuta en `frontend/` los comandos `npm ci`, `npm run test -- --watch=false` y `npm run build`.
-- **Backend.** El flujo de GitHub Actions ejecuta `sh mvnw -B -ntp verify` con Java 21 y PostgreSQL. Para una comprobación de extremo a extremo en local, inicia Compose y consulta `/api/health` desde el puerto del frontend.
-
-GitHub Actions compila y prueba los PR y los pushes en `develop` y `main`. El proyecto usa Java 21, Spring Boot 4.1.2, Angular 22 y PostgreSQL 17.
+</details>
 
 ## Flujo de ramas
 
-Las ramas de trabajo nacen de `develop` y se integran allí mediante PR. La versión estable se actualiza mediante un PR de `develop` a `main`. El CI comprueba el origen de los PR a `main`. Para que el resultado impida integrar un PR, el repositorio debe exigir el check **Flujo de ramas** en la protección de `main`.
+```mermaid
+flowchart LR
+    subgraph Trabajo["Trabajo por historia"]
+        W["feature / fix / chore / refactor"] --> P["PR de la historia"]
+    end
+    subgraph Integracion["Integración"]
+        D["develop"] --> R["PR de versión"]
+    end
+    subgraph Estable["Versión estable"]
+        M["main"]
+    end
+    D -.->|crear rama| W
+    P --> D
+    R --> M
+    classDef trabajo fill:#f3e4d5,stroke:#a48166,color:#492638;
+    classDef integracion fill:#e6ecdd,stroke:#738b64,color:#293a24;
+    classDef estable fill:#eee2ea,stroke:#927288,color:#492638;
+    class W,P trabajo;
+    class D,R integracion;
+    class M estable;
+```
+
+`develop` nació de `main`. Las ramas de trabajo salen de `develop` y vuelven a ella mediante PR. Cuando el conjunto de cambios está listo, el PR de `develop` a `main` actualiza la versión estable.
+
+## Integración continua
+
+El [workflow](.github/workflows/ci.yml) se ejecuta en los PR y pushes a `develop` y `main`, y puede lanzarse manualmente. Primero inspecciona el cambio completo del PR o del push y valida los mensajes de los commits nuevos.
+
+| Archivos modificados | Comprobaciones |
+| --- | --- |
+| Solo `frontend/` | Pruebas y compilación Angular. |
+| Solo `backend/` | Maven `verify` con PostgreSQL. |
+| Ambos componentes, configuración compartida o ejecución manual | Backend y frontend. |
+| Solo documentación o plantillas de contribución | Validación de commits y resumen. |
+
+El tipo de commit indica la intención del cambio. Por ejemplo, `fix(catalogo): corregir el filtro por autor` activa Angular si solo toca `frontend/`. Si también toca la API, se ejecutan ambos componentes.
+
+**Conventional Commits.** El CI verifica el formato `tipo(alcance): descripción` con alcance opcional y admite `!` para cambios incompatibles. Evalúa cada commit nuevo del rango y omite los commits de merge. Al fusionar con squash, usa un título convencional. El español y el uso del infinitivo se revisan en el PR. [Commits Convencionales](https://www.conventionalcommits.org/es/v1.0.0/)
+
+**CI Summary.** La pestaña **Summary** muestra cuántos archivos y commits se revisaron y el estado de cada comprobación. El check falla si una tarea requerida falla o se omite por error. En los PR a `main` también exige que el origen sea `develop` del mismo repositorio. Para exigirlo antes de fusionar, configura **CI Summary** como check obligatorio en la protección de la rama.
+
+<details>
+<summary>Comandos de verificación local</summary>
+
+- En `frontend/` con Node 24.20.0, ejecuta `npm ci`, `npm run test -- --watch=false` y `npm run build`.
+- En `backend/` con Java 21 y una base PostgreSQL de prueba llamada `entre_estantes_test`, configura las variables `SPRING_DATASOURCE_*` y ejecuta `sh mvnw -B -ntp verify` o `.\mvnw.cmd -B -ntp verify` en PowerShell.
+
+</details>
 
 ## Guías del repositorio
 
