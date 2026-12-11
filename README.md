@@ -5,7 +5,7 @@ Sistema de biblioteca para buscar y reservar libros, gestionar ejemplares y regi
 [Desarrollo local](#desarrollo-local) · [Arquitectura](#arquitectura) · [Flujo de ramas](#flujo-de-ramas) · [Integración continua](#integración-continua)
 
 > [!NOTE]
-> **EE-00 · Base técnica.** La pantalla inicial comprueba la conexión entre Angular, Spring Boot y PostgreSQL. El primer incremento funcional será **EE-01 · Catálogo**.
+> **EE-01 · Catálogo.** Busca títulos, filtra por género o disponibilidad y abre su ficha. El entorno de Docker carga libros de ejemplo en una base vacía.
 
 | Vista prevista | Qué podrá hacer |
 | --- | --- |
@@ -39,7 +39,7 @@ Necesitas Docker con Compose. Desde la raíz del repositorio, ejecuta:
 docker compose up --build --wait
 ```
 
-Abre [la aplicación local](http://localhost:4200). Debe indicar que la conexión con la biblioteca está disponible. También puedes consultar [el estado de la API](http://localhost:4200/api/health) a través del proxy de Angular.
+Abre [la aplicación local](http://localhost:4200). Puedes consultar [el estado de la API](http://localhost:4200/api/health) a través del proxy de Angular.
 
 <details>
 <summary>Configuración y recarga durante el desarrollo</summary>

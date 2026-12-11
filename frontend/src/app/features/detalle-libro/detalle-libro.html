@@ -1,0 +1,18 @@
+<a routerLink="/catalogo" class="back">← Volver al catálogo</a>
+@switch (estado()) {
+  @case ('cargando') { <p role="status">Cargando libro…</p> }
+  @case ('error') { <p role="alert">No pudimos cargar el libro. Vuelve al catálogo e inténtalo de nuevo.</p> }
+  @case ('no-encontrado') { <p role="alert">No encontramos este libro.</p> }
+  @case ('listo') {
+    @if (libro(); as item) {
+      <article class="detail">
+        <div class="mat"><div class="cover"><span>{{ item.autor }}</span><strong>{{ item.titulo }}</strong></div></div>
+        <div class="information">
+          <h1>{{ item.titulo }}</h1><p class="author">{{ item.autor }} · {{ item.genero }}</p>
+          <p class="description">{{ item.sinopsis || 'La biblioteca todavía no ha publicado una sinopsis.' }}</p>
+          <div class="availability"><span [class.unavailable]="item.ejemplaresDisponibles === 0">{{ item.ejemplaresDisponibles === 0 ? 'Sin ejemplares disponibles' : item.ejemplaresDisponibles + (item.ejemplaresDisponibles === 1 ? ' ejemplar disponible' : ' ejemplares disponibles') }}</span></div>
+        </div>
+      </article>
+    }
+  }
+}

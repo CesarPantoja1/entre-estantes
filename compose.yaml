@@ -18,6 +18,7 @@ services:
   backend:
     build: ./backend
     environment:
+      SPRING_PROFILES_ACTIVE: demo
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-entre_estantes}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-entre_estantes}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-entre_estantes_local}
@@ -51,6 +52,9 @@ services:
           target: /app/src
           ignore:
             - proxy.conf.json
+        - action: sync
+          path: ./frontend/public
+          target: /app/public
         - action: rebuild
           path: ./frontend/package-lock.json
         - action: rebuild
