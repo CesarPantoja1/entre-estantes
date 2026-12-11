@@ -1,0 +1,180 @@
+name: Integración continua
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preparar:
+    name: Cambios y Conventional Commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.analizar.outputs.backend }}
+      frontend: ${{ steps.analizar.outputs.frontend }}
+      archivos: ${{ steps.analizar.outputs.archivos }}
+      commits: ${{ steps.analizar.outputs.commits }}
+      invalidos: ${{ steps.analizar.outputs.invalidos }}
+      motivo: ${{ steps.analizar.outputs.motivo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detectar cambios y revisar mensajes
+        id: analizar
+        run: python3 .github/scripts/ci.py
+      - name: Rechazar mensajes fuera del formato
+        if: steps.analizar.outputs.invalidos != '0'
+        run: exit 1
+
+  flujo-de-ramas:
+    name: Flujo de ramas
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RAMA_ORIGEN: ${{ github.head_ref }}
+      REPO_ORIGEN: ${{ github.event.pull_request.head.repo.full_name }}
+      REPO_DESTINO: ${{ github.repository }}
+    steps:
+      - name: Comprobar el origen del PR a main
+        shell: bash
+        run: |
+          if [[ "$RAMA_ORIGEN" != develop || "$REPO_ORIGEN" != "$REPO_DESTINO" ]]; then
+            echo "::error::Solo develop de este repositorio puede abrir un PR hacia main."
+            exit 1
+          fi
+
+  backend:
+    name: Backend · Java y PostgreSQL
+    needs: preparar
+    if: needs.preparar.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/entre_estantes_test
+      SPRING_DATASOURCE_USERNAME: entre_estantes_test
+      SPRING_DATASOURCE_PASSWORD: entre_estantes_test
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: entre_estantes_test
+          POSTGRES_USER: entre_estantes_test
+          POSTGRES_PASSWORD: entre_estantes_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U entre_estantes_test -d entre_estantes_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Compilar y probar
+        run: sh mvnw -B -ntp verify
+        working-directory: backend
+
+  frontend:
+    name: Frontend · Angular
+    needs: preparar
+    if: needs.preparar.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Ejecutar pruebas
+        run: npm run test -- --watch=false
+      - name: Compilar el frontend
+        run: npm run build
+
+  resumen:
+    name: CI Summary
+    needs: [preparar, flujo-de-ramas, backend, frontend]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ANALISIS: ${{ needs.preparar.result }}
+      ARCHIVOS: ${{ needs.preparar.outputs.archivos }}
+      COMMITS: ${{ needs.preparar.outputs.commits }}
+      INVALIDOS: ${{ needs.preparar.outputs.invalidos }}
+      MOTIVO: ${{ needs.preparar.outputs.motivo }}
+      FLUJO: ${{ needs.flujo-de-ramas.result }}
+      REQUIERE_FLUJO: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+      BACKEND: ${{ needs.backend.result }}
+      EJECUTAR_BACKEND: ${{ needs.preparar.outputs.backend }}
+      FRONTEND: ${{ needs.frontend.result }}
+      EJECUTAR_FRONTEND: ${{ needs.preparar.outputs.frontend }}
+    steps:
+      - name: Publicar resumen y comprobar resultados
+        shell: bash
+        run: |
+          resultado() {
+            case "$1" in
+              success) echo "Pasó" ;;
+              failure) echo "Falló" ;;
+              cancelled) echo "Cancelado" ;;
+              skipped) echo "Omitido" ;;
+              *) echo "Sin resultado" ;;
+            esac
+          }
+
+          componente() {
+            if [[ "$2" == skipped && "$ANALISIS" != success ]]; then
+              echo "Omitido por fallo en la preparación"
+            elif [[ "$1" == false && "$2" == skipped ]]; then
+              echo "Omitido por alcance"
+            else
+              resultado "$2"
+            fi
+          }
+
+          {
+            echo "## CI Summary"
+            echo
+            echo "**Selección** · ${MOTIVO:-Sin determinar} · Archivos: ${ARCHIVOS:-—}"
+            echo
+            echo '| Comprobación | Resultado |'
+            echo '| --- | --- |'
+            echo "| Preparación y Conventional Commits | $(resultado "$ANALISIS") · Revisados: ${COMMITS:-—} · Inválidos: ${INVALIDOS:-—} |"
+            echo "| Flujo de ramas | $(resultado "$FLUJO") |"
+            echo "| Backend · Java y PostgreSQL | $(componente "$EJECUTAR_BACKEND" "$BACKEND") |"
+            echo "| Frontend · Angular | $(componente "$EJECUTAR_FRONTEND" "$FRONTEND") |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          [[ "$ANALISIS" == success ]] || exit 1
+          [[ "$REQUIERE_FLUJO" == false || "$FLUJO" == success ]] || exit 1
+          [[ "$EJECUTAR_BACKEND:$BACKEND" =~ ^(true:success|false:skipped)$ ]] || exit 1
+          [[ "$EJECUTAR_FRONTEND:$FRONTEND" =~ ^(true:success|false:skipped)$ ]] || exit 1
