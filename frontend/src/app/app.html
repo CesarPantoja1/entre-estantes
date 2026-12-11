@@ -1,13 +1,13 @@
-<header class="masthead">Entre Estantes</header>
-<main>
-  <h1>Entre Estantes</h1>
-  <p>Biblioteca digital para consultar el catálogo y reservar libros físicos.</p>
-  <p class="status" role="status">
-    @switch (status()) {
-      @case ('checking') { Comprobando la conexión… }
-      @case ('ready') { Conexión con la biblioteca disponible. }
-      @case ('unavailable') { La biblioteca no responde. Revisa el entorno local. }
-    }
-  </p>
+<a class="skip" href="#contenido">Ir al contenido</a>
+<header class="masthead">
+  <div class="masthead-inner shell">
+    <a class="brand" routerLink="/catalogo"><span aria-hidden="true">▥</span> Entre Estantes</a>
+    <nav aria-label="Navegación principal">
+      <a routerLink="/catalogo" routerLinkActive="active">Catálogo</a>
+    </nav>
+  </div>
+</header>
+<main id="contenido" class="shell">
   <router-outlet />
 </main>
+<footer class="shell footer">Entre Estantes · Biblioteca</footer>
