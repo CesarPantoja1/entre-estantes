@@ -1,0 +1,52 @@
+<section class="hero">
+  <div class="hero-copy">
+    <h1>Un libro te está<br> esperando.</h1>
+    <p>Explora el catálogo y encuentra tu próxima lectura.</p>
+    <label class="search">
+      <span aria-hidden="true">⌕</span><span class="sr-only">Buscar por título o autor</span>
+      <input type="search" placeholder="Buscar por título o autor…" [value]="buscar"
+        (input)="buscar = $any($event.target).value; filtrar()">
+    </label>
+  </div>
+  <img src="/imagenes/biblioteca.png" alt="" width="900" height="550">
+</section>
+<section class="catalogo" aria-labelledby="catalogo-titulo">
+  <div class="heading">
+    <h2 id="catalogo-titulo">El catálogo</h2>
+    <label class="available"><input type="checkbox" [checked]="soloDisponibles"
+      (change)="soloDisponibles = $any($event.target).checked; filtrar()"> Solo disponibles</label>
+  </div>
+  <div class="filters" aria-label="Filtrar por género">
+    @for (opcion of generos; track opcion) {
+      <button type="button" [attr.aria-pressed]="genero === opcion" (click)="seleccionarGenero(opcion)">{{ opcion }}</button>
+    }
+  </div>
+  @switch (estado()) {
+    @case ('cargando') { <p class="message" role="status">Cargando el catálogo…</p> }
+    @case ('error') {
+      <div class="message" role="alert"><p>No pudimos cargar el catálogo.</p><button type="button" (click)="reintentar()">Reintentar</button></div>
+    }
+    @case ('listo') {
+      @if (resultado(); as datos) {
+        @if (datos.libros.length === 0) {
+          <div class="message"><h3>No encontramos libros</h3><p>Prueba con otro título, autor o filtro.</p><button type="button" (click)="limpiar()">Limpiar filtros</button></div>
+        } @else {
+          <p class="count">{{ datos.total }} {{ datos.total === 1 ? 'título' : 'títulos' }}</p>
+          <ul class="book-grid">
+            @for (libro of datos.libros; track libro.id; let posicion = $index) {
+              <li><a class="book-link" [routerLink]="['/libros', libro.id]">
+                <div class="book-mat"><div class="cover" [class.cover-1]="(posicion + datos.pagina * datos.tamano) % 4 === 1" [class.cover-2]="(posicion + datos.pagina * datos.tamano) % 4 === 2" [class.cover-3]="(posicion + datos.pagina * datos.tamano) % 4 === 3"><span>{{ libro.autor }}</span><strong>{{ libro.titulo }}</strong></div></div>
+                <span class="book-title">{{ libro.titulo }}</span><span class="author">{{ libro.autor }}</span>
+              </a><span class="stock" [class.unavailable]="libro.ejemplaresDisponibles === 0">{{ libro.ejemplaresDisponibles === 0 ? 'Agotado por ahora' : libro.ejemplaresDisponibles + (libro.ejemplaresDisponibles === 1 ? ' ejemplar disponible' : ' ejemplares disponibles') }}</span></li>
+            }
+          </ul>
+          <div class="pagination">
+            <button type="button" [disabled]="datos.pagina === 0" (click)="cambiarPagina(datos.pagina - 1)">Anterior</button>
+            <span>Página {{ datos.pagina + 1 }}</span>
+            <button type="button" [disabled]="(datos.pagina + 1) * datos.tamano >= datos.total" (click)="cambiarPagina(datos.pagina + 1)">Siguiente</button>
+          </div>
+        }
+      }
+    }
+  }
+</section>
