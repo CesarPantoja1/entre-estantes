@@ -1,0 +1,36 @@
+# Java y Spring Boot
+target/
+build/
+.gradle/
+*.class
+
+# Angular y Node.js
+node_modules/
+dist/
+out-tsc/
+**/.angular/cache/
+coverage/
+*.tsbuildinfo
+
+# Configuración local y secretos
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.log
+docs/*
+
+# IDE y sistema operativo
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Instrucciones y recursos locales de agentes
+AGENTS.md
+AGENTS.*.md
+AGENTS-*.md
+**/.agents/skills/
+**/.agents/templates/
+**/.codex/skills/
+/docs/agentes/
