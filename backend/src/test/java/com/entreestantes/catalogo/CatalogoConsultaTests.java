@@ -42,6 +42,23 @@ class CatalogoConsultaTests {
         assertThat(catalogo.obtener(-1)).isEmpty();
     }
 
+    @Test
+    void incluyeLibrosSinEjemplaresYBuscaCaracteresLiterales() {
+        long sinEjemplares = insertarLibro("Historia 100% real", "Autora", "Ensayo");
+        insertarLibro("Historia 1000 real", "Autor", "Ensayo");
+        insertarLibro("Título_con_guion", "Autor", "Ensayo");
+
+        assertThat(catalogo.buscar("100%", "", false, 0, 12).libros())
+                .singleElement().satisfies(libro -> {
+                    assertThat(libro.id()).isEqualTo(sinEjemplares);
+                    assertThat(libro.ejemplaresDisponibles()).isZero();
+                });
+        assertThat(catalogo.buscar("_", "", false, 0, 12).total()).isEqualTo(1);
+        assertThat(catalogo.buscar("100%", "", true, 0, 12).total()).isZero();
+        assertThat(catalogo.obtener(sinEjemplares)).get()
+                .satisfies(libro -> assertThat(libro.ejemplaresDisponibles()).isZero());
+    }
+
     private long insertarLibro(String titulo, String autor, String genero) {
         Long id = jdbc.queryForObject(
                 "INSERT INTO libro(titulo, autor, genero, sinopsis) VALUES (?, ?, ?, '') RETURNING id",
