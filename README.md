@@ -47,6 +47,8 @@ El catálogo sigue siendo público. Para iniciar sesión mediante la API, primer
 
 Desde **Iniciar sesión** también puedes registrar una cuenta de lector. La API recibe `POST /api/registro` con `nombre`, `correo` y `contrasena` en JSON y requiere el token CSRF. El registro asigna únicamente el rol lector y guarda un hash BCrypt; no hay cuentas de demostración creadas por defecto. Los permisos para operaciones de personal y gerente se incorporarán con esas funcionalidades.
 
+En cada petición autenticada se comprueba el estado y el rol de la cuenta en la base de datos. Si se desactiva, se elimina o cambia de rol, la sesión se invalida y es necesario volver a iniciar sesión. Esta comprobación añade una consulta a la base por petición autenticada.
+
 <details>
 <summary>Configuración y recarga durante el desarrollo</summary>
 

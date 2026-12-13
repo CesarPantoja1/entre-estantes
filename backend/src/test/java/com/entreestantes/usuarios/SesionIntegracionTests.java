@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,6 +24,28 @@ class SesionIntegracionTests {
     private UsuarioRepositorio usuarios;
     @Autowired
     private PasswordEncoder encoder;
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Test
+    void invalidaSesionCuandoCambiaElRolOSeDesactivaLaCuenta() throws Exception {
+        Usuario usuario = usuarios.saveAndFlush(new Usuario("Usuario", "vigencia-test@ejemplo.com",
+                encoder.encode("clave-prueba"), Rol.GERENTE));
+        try (HttpClient cliente = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            assertThat(post(cliente, "/api/sesion", "correo=vigencia-test%40ejemplo.com&contrasena=clave-prueba", token(cliente)).statusCode()).isEqualTo(204);
+            assertThat(get(cliente, "/api/sesion").body()).contains("GERENTE");
+            jdbc.update("UPDATE usuario SET rol = 'LECTOR' WHERE id = ?", usuario.getId());
+            assertThat(get(cliente, "/api/sesion").statusCode()).isEqualTo(401);
+            assertThat(post(cliente, "/api/sesion", "correo=vigencia-test%40ejemplo.com&contrasena=clave-prueba", token(cliente)).statusCode()).isEqualTo(204);
+            assertThat(get(cliente, "/api/sesion").body()).contains("LECTOR");
+            jdbc.update("UPDATE usuario SET activo = false WHERE id = ?", usuario.getId());
+            assertThat(get(cliente, "/api/sesion").statusCode()).isEqualTo(401);
+            assertThat(post(cliente, "/api/sesion", "correo=vigencia-test%40ejemplo.com&contrasena=clave-prueba", token(cliente)).statusCode()).isEqualTo(401);
+            assertThat(get(cliente, "/api/libros").statusCode()).isEqualTo(200);
+        } finally {
+            usuarios.deleteById(usuario.getId());
+        }
+    }
 
     @Test
     void registraSoloLectoresConContrasenaProtegidaYCsrf() throws Exception {

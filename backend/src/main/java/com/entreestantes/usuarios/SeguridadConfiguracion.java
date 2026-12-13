@@ -14,6 +14,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 
 @Configuration
 class SeguridadConfiguracion {
@@ -34,8 +35,9 @@ class SeguridadConfiguracion {
     }
 
     @Bean
-    SecurityFilterChain seguridad(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(reglas -> reglas
+    SecurityFilterChain seguridad(HttpSecurity http, UsuarioRepositorio usuarios) throws Exception {
+        http.addFilterAfter(new VigenciaSesionFiltro(usuarios), SecurityContextHolderFilter.class)
+            .authorizeHttpRequests(reglas -> reglas
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/libros", "/api/libros/**", "/api/health", "/api/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/sesion", "/api/registro").permitAll()
