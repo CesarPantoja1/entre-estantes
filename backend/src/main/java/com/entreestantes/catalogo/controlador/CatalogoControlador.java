@@ -1,4 +1,9 @@
-package com.entreestantes.catalogo;
+package com.entreestantes.catalogo.controlador;
+
+import com.entreestantes.catalogo.entidad.Libro;
+import com.entreestantes.catalogo.dto.LibroConsulta;
+import com.entreestantes.catalogo.dto.CatalogoPagina;
+import com.entreestantes.catalogo.servicio.CatalogoServicio;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,9 +16,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/libros")
 public class CatalogoControlador {
-    private final CatalogoRepositorio catalogo;
+    private final CatalogoServicio catalogo;
 
-    public CatalogoControlador(CatalogoRepositorio catalogo) {
+    public CatalogoControlador(CatalogoServicio catalogo) {
         this.catalogo = catalogo;
     }
 

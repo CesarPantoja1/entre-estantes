@@ -1,4 +1,9 @@
-package com.entreestantes.catalogo;
+package com.entreestantes.catalogo.repositorio;
+
+import com.entreestantes.catalogo.entidad.Libro;
+import com.entreestantes.catalogo.entidad.Ejemplar;
+import com.entreestantes.catalogo.entidad.EstadoEjemplar;
+import com.entreestantes.catalogo.dto.LibroConsulta;
 
 import java.util.Optional;
 
@@ -15,15 +20,15 @@ public interface LibroRepositorio extends JpaRepository<Libro, Long> {
               AND (:genero = '' OR LOWER(l.genero) = LOWER(:genero))
               AND (:soloDisponibles = false OR EXISTS (
                   SELECT d.id FROM Ejemplar d
-                  WHERE d.libro = l AND d.estado = com.entreestantes.catalogo.EstadoEjemplar.DISPONIBLE
+                  WHERE d.libro = l AND d.estado = com.entreestantes.catalogo.entidad.EstadoEjemplar.DISPONIBLE
               ))
             """;
     String PROYECCION = """
-            SELECT new com.entreestantes.catalogo.LibroConsulta(
+            SELECT new com.entreestantes.catalogo.dto.LibroConsulta(
                 l.id, l.titulo, l.autor, l.genero, l.sinopsis,
                 COUNT(e.id))
             FROM Libro l LEFT JOIN Ejemplar e
-                ON e.libro = l AND e.estado = com.entreestantes.catalogo.EstadoEjemplar.DISPONIBLE
+                ON e.libro = l AND e.estado = com.entreestantes.catalogo.entidad.EstadoEjemplar.DISPONIBLE
             """;
     String AGRUPAR = " GROUP BY l.id, l.titulo, l.autor, l.genero, l.sinopsis ";
 

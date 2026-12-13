@@ -1,4 +1,6 @@
-package com.entreestantes.catalogo;
+package com.entreestantes.catalogo.dto;
+
+import com.entreestantes.catalogo.dto.LibroConsulta;
 
 import java.util.List;
 

@@ -1,4 +1,6 @@
-package com.entreestantes.catalogo;
+package com.entreestantes.catalogo.repositorio;
+
+import com.entreestantes.catalogo.entidad.Ejemplar;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

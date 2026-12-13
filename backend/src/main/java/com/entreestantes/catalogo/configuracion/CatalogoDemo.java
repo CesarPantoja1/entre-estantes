@@ -1,4 +1,10 @@
-package com.entreestantes.catalogo;
+package com.entreestantes.catalogo.configuracion;
+
+import com.entreestantes.catalogo.entidad.Libro;
+import com.entreestantes.catalogo.entidad.Ejemplar;
+import com.entreestantes.catalogo.entidad.EstadoEjemplar;
+import com.entreestantes.catalogo.repositorio.LibroRepositorio;
+import com.entreestantes.catalogo.repositorio.EjemplarRepositorio;
 
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;

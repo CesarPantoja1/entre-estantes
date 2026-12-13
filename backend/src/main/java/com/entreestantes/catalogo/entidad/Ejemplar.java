@@ -1,4 +1,7 @@
-package com.entreestantes.catalogo;
+package com.entreestantes.catalogo.entidad;
+
+import com.entreestantes.catalogo.entidad.Libro;
+import com.entreestantes.catalogo.entidad.EstadoEjemplar;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

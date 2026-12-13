@@ -1,17 +1,21 @@
-package com.entreestantes.catalogo;
+package com.entreestantes.catalogo.servicio;
+
+import com.entreestantes.catalogo.dto.LibroConsulta;
+import com.entreestantes.catalogo.dto.CatalogoPagina;
+import com.entreestantes.catalogo.repositorio.LibroRepositorio;
 
 import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.stereotype.Repository;
+import org.springframework.stereotype.Service;
 
-@Repository
-public class CatalogoRepositorio {
+@Service
+public class CatalogoServicio {
     private final LibroRepositorio libros;
 
-    public CatalogoRepositorio(LibroRepositorio libros) {
+    public CatalogoServicio(LibroRepositorio libros) {
         this.libros = libros;
     }
 
