@@ -1,0 +1,27 @@
+<section class="acceso" aria-labelledby="titulo-acceso">
+  <div class="introduccion">
+    <span class="etiqueta">TU BIBLIOTECA, MÁS CERCA</span>
+    <h1 id="titulo-acceso">{{ registro() ? 'Un lugar para tus próximas lecturas.' : 'Qué gusto tenerte de vuelta.' }}</h1>
+    <p>Una cuenta para guardar tu lugar entre historias y acompañar cada préstamo.</p>
+    <div class="detalle" aria-hidden="true"><span>01</span><i></i><span>Una historia a la vez</span></div>
+  </div>
+  <div class="tarjeta">
+    <p class="subtitulo">ENTRE ESTANTES</p>
+    <h2>{{ registro() ? 'Crea tu cuenta' : 'Inicia sesión' }}</h2>
+    <p class="ayuda">{{ registro() ? 'Comienza a formar parte de la biblioteca.' : 'Ingresa con los datos de tu cuenta.' }}</p>
+    <form (submit)="enviar($event)">
+      @if (registro()) {
+        <label for="nombre">Nombre completo</label>
+        <input id="nombre" type="text" autocomplete="name" [formField]="campos.nombre" />
+      }
+      <label for="correo">Correo electrónico</label>
+      <input id="correo" type="email" autocomplete="email" [formField]="campos.correo" />
+      <label for="contrasena">Contraseña</label>
+      <input id="contrasena" type="password" [attr.autocomplete]="registro() ? 'new-password' : 'current-password'" [formField]="campos.contrasena" />
+      @if (registro()) { <small>Al menos 10 caracteres y hasta 72 bytes.</small> }
+      @if (mensaje()) { <p class="error" role="alert">{{ mensaje() }}</p> }
+      <button class="principal" type="submit" [disabled]="ocupado()">{{ ocupado() ? 'Un momento…' : registro() ? 'Crear cuenta' : 'Entrar' }} <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="alternativa">{{ registro() ? '¿Ya tienes una cuenta?' : '¿Aún no tienes una cuenta?' }} <button type="button" (click)="cambiarModo()">{{ registro() ? 'Inicia sesión' : 'Regístrate' }}</button></p>
+  </div>
+</section>

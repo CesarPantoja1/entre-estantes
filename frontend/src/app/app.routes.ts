@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'catalogo' },
+  { path: 'acceso', loadComponent: () => import('./features/acceso/acceso').then((module) => module.Acceso) },
   {
     path: 'catalogo',
     loadComponent: () => import('./features/catalogo/catalogo').then((module) => module.Catalogo),
