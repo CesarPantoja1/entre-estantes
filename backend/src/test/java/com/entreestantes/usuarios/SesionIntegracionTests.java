@@ -25,6 +25,26 @@ class SesionIntegracionTests {
     private PasswordEncoder encoder;
 
     @Test
+    void registraSoloLectoresConContrasenaProtegidaYCsrf() throws Exception {
+        String correo = "registro-test@ejemplo.com";
+        try (HttpClient cliente = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            String cuerpo = "{\"nombre\":\"Ana\",\"correo\":\" REGISTRO-TEST@EJEMPLO.COM \",\"contrasena\":\"clave-segura\"}";
+            assertThat(registro(cliente, cuerpo, null).statusCode()).isEqualTo(403);
+            String csrf = token(cliente);
+            assertThat(registro(cliente, "{\"nombre\":\"Ana\",\"correo\":\"invalido\",\"contrasena\":\"corta\"}", csrf).statusCode()).isEqualTo(400);
+            assertThat(registro(cliente, cuerpo, csrf).statusCode()).isEqualTo(201);
+            Usuario usuario = usuarios.findByCorreo(correo).orElseThrow();
+            assertThat(usuario.getRol()).isEqualTo(Rol.LECTOR);
+            assertThat(usuario.getContrasenaHash()).isNotEqualTo("clave-segura");
+            assertThat(encoder.matches("clave-segura", usuario.getContrasenaHash())).isTrue();
+            assertThat(registro(cliente, cuerpo, csrf).statusCode()).isEqualTo(409);
+            assertThat(post(cliente, "/api/sesion", "correo=registro-test%40ejemplo.com&contrasena=clave-segura", csrf).statusCode()).isEqualTo(204);
+        } finally {
+            usuarios.findByCorreo(correo).ifPresent(usuarios::delete);
+        }
+    }
+
+    @Test
     void protegeLaSesionConContrasenaYCsrf() throws Exception {
         Usuario usuario = usuarios.saveAndFlush(new Usuario("Lector", "sesion-test@ejemplo.com",
                 encoder.encode("clave-prueba"), Rol.LECTOR));
@@ -66,6 +86,14 @@ class SesionIntegracionTests {
     private HttpResponse<String> post(HttpClient cliente, String ruta, String cuerpo, String token) throws Exception {
         var solicitud = HttpRequest.newBuilder(uri(ruta))
                 .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(cuerpo));
+        if (token != null) solicitud.header("X-CSRF-TOKEN", token);
+        return cliente.send(solicitud.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> registro(HttpClient cliente, String cuerpo, String token) throws Exception {
+        var solicitud = HttpRequest.newBuilder(uri("/api/registro"))
+                .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(cuerpo));
         if (token != null) solicitud.header("X-CSRF-TOKEN", token);
         return cliente.send(solicitud.build(), HttpResponse.BodyHandlers.ofString());
