@@ -15,7 +15,7 @@ Sistema de biblioteca para buscar y reservar libros, gestionar ejemplares y regi
 
 ## Arquitectura
 
-Angular, Spring Boot y PostgreSQL se levantan como tres servicios de Docker Compose. Angular sirve la interfaz y reenvía las llamadas a `/api`. El backend usa Spring Data JPA con Hibernate para persistencia y Flyway para versionar el esquema. Las primeras entidades y migraciones llegarán con el catálogo.
+Angular, Spring Boot y PostgreSQL se levantan como tres servicios de Docker Compose. Angular sirve la interfaz y reenvía las llamadas a `/api`. El backend usa Spring Data JPA con Hibernate para persistencia y Flyway para versionar el esquema.
 
 ```mermaid
 sequenceDiagram
@@ -40,6 +40,12 @@ docker compose up --build --wait
 ```
 
 Abre [la aplicación local](http://localhost:4200). Puedes consultar [el estado de la API](http://localhost:4200/api/health) a través del proxy de Angular.
+
+### API de sesión en desarrollo
+
+El catálogo sigue siendo público. Para iniciar sesión mediante la API, primero solicita `GET /api/csrf` y conserva la cookie de sesión; envía el valor `token` recibido en el encabezado indicado por `encabezado` al hacer `POST /api/sesion`, con `correo` y `contrasena` como formulario URL codificado. Tras autenticarte, `GET /api/sesion` devuelve el correo y el rol. Para salir, solicita un nuevo token CSRF y envíalo a `POST /api/sesion/cerrar`. Cada solicitud debe conservar la cookie de sesión.
+
+La interfaz de acceso y la creación de cuentas aún están pendientes. Las contraseñas se verifican con BCrypt; no hay cuentas de demostración creadas por defecto.
 
 <details>
 <summary>Configuración y recarga durante el desarrollo</summary>
