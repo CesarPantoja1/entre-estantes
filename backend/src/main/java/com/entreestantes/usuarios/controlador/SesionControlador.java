@@ -1,7 +1,9 @@
 package com.entreestantes.usuarios.controlador;
 
 import com.entreestantes.usuarios.entidad.Usuario;
-import com.entreestantes.usuarios.repositorio.UsuarioRepositorio;
+import com.entreestantes.usuarios.dto.SesionActual;
+import com.entreestantes.usuarios.dto.TokenCsrf;
+import com.entreestantes.usuarios.servicio.UsuarioServicio;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -12,14 +14,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 class SesionControlador {
-    private final UsuarioRepositorio usuarios;
+    private final UsuarioServicio usuarios;
 
-    SesionControlador(UsuarioRepositorio usuarios) {
+    SesionControlador(UsuarioServicio usuarios) {
         this.usuarios = usuarios;
     }
-
-    record TokenCsrf(String token, String encabezado) {}
-    record SesionActual(String nombre, String correo, String rol) {}
 
     @GetMapping("/api/csrf")
     TokenCsrf csrf(CsrfToken csrf) {
@@ -28,8 +27,7 @@ class SesionControlador {
 
     @GetMapping("/api/sesion")
     SesionActual sesion(Authentication autenticacion) {
-        Usuario usuario = usuarios.findByCorreo(autenticacion.getName())
-                .filter(Usuario::isActivo)
+        Usuario usuario = usuarios.buscarCuentaActiva(autenticacion.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         return new SesionActual(usuario.getNombre(), usuario.getCorreo(), usuario.getRol().name());
     }
