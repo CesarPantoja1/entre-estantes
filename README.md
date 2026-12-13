@@ -43,7 +43,7 @@ Abre [la aplicación local](http://localhost:4200). Puedes consultar [el estado 
 
 ### API de sesión en desarrollo
 
-El catálogo sigue siendo público. Para iniciar sesión mediante la API, primero solicita `GET /api/csrf` y conserva la cookie de sesión; envía el valor `token` recibido en el encabezado indicado por `encabezado` al hacer `POST /api/sesion`, con `correo` y `contrasena` como formulario URL codificado. Tras autenticarte, `GET /api/sesion` devuelve el correo y el rol. Para salir, solicita un nuevo token CSRF y envíalo a `POST /api/sesion/cerrar`. Cada solicitud debe conservar la cookie de sesión.
+El catálogo sigue siendo público. Para iniciar sesión mediante la API, primero solicita `GET /api/csrf` y conserva la cookie de sesión; envía el valor `token` recibido en el encabezado indicado por `encabezado` al hacer `POST /api/sesion`, con `correo` y `contrasena` como formulario URL codificado. Tras autenticarte, `GET /api/sesion` devuelve el nombre, el correo y el rol de la cuenta activa. Para salir, solicita un nuevo token CSRF y envíalo a `POST /api/sesion/cerrar`. Cada solicitud debe conservar la cookie de sesión.
 
 Desde **Iniciar sesión** también puedes registrar una cuenta de lector. La API recibe `POST /api/registro` con `nombre`, `correo` y `contrasena` en JSON y requiere el token CSRF. El registro asigna únicamente el rol lector y guarda un hash BCrypt; no hay cuentas de demostración creadas por defecto. Los permisos para operaciones de personal y gerente se incorporarán con esas funcionalidades.
 

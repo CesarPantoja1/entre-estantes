@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-interface SesionActual { correo: string; rol: string }
+interface SesionActual { nombre: string; correo: string; rol: string }
 interface TokenCsrf { token: string; encabezado: string }
 
 @Injectable({ providedIn: 'root' })

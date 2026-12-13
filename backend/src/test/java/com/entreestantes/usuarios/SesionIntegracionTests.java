@@ -48,6 +48,8 @@ class SesionIntegracionTests {
     void protegeLaSesionConContrasenaYCsrf() throws Exception {
         Usuario usuario = usuarios.saveAndFlush(new Usuario("Lector", "sesion-test@ejemplo.com",
                 encoder.encode("clave-prueba"), Rol.LECTOR));
+        Usuario otro = usuarios.saveAndFlush(new Usuario("Gerente", "otro-test@ejemplo.com",
+                encoder.encode("otra-clave"), Rol.GERENTE));
         try (HttpClient cliente = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
             assertThat(get(cliente, "/api/libros").statusCode()).isEqualTo(200);
             assertThat(get(cliente, "/api/sesion").statusCode()).isEqualTo(401);
@@ -61,13 +63,17 @@ class SesionIntegracionTests {
                     .isEqualTo(204);
             HttpResponse<String> sesion = get(cliente, "/api/sesion");
             assertThat(sesion.statusCode()).isEqualTo(200);
-            assertThat(sesion.body()).contains("sesion-test@ejemplo.com", "LECTOR").doesNotContain("clave-prueba");
+            assertThat(sesion.body()).contains("\"nombre\":\"Lector\"", "sesion-test@ejemplo.com", "LECTOR")
+                    .doesNotContain("clave-prueba", "contrasena", "hash");
+            HttpResponse<String> intento = get(cliente, "/api/sesion?correo=otro-test%40ejemplo.com");
+            assertThat(intento.body()).contains("sesion-test@ejemplo.com").doesNotContain("otro-test@ejemplo.com", "GERENTE");
 
             assertThat(post(cliente, "/api/sesion/cerrar", "", null).statusCode()).isEqualTo(403);
             assertThat(post(cliente, "/api/sesion/cerrar", "", token(cliente)).statusCode()).isEqualTo(204);
             assertThat(get(cliente, "/api/sesion").statusCode()).isEqualTo(401);
         } finally {
             usuarios.deleteById(usuario.getId());
+            usuarios.deleteById(otro.getId());
         }
     }
 

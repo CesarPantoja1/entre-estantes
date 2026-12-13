@@ -20,7 +20,7 @@ describe('Sesion', () => {
     expect(entrada.request.body).toContain('correo=lector%40ejemplo.com');
     entrada.flush('', { status: 204, statusText: 'No Content' });
     await Promise.resolve();
-    http.expectOne('/api/sesion').flush({ correo: 'lector@ejemplo.com', rol: 'LECTOR' });
+    http.expectOne('/api/sesion').flush({ nombre: 'Lector', correo: 'lector@ejemplo.com', rol: 'LECTOR' });
     await resultado;
     expect(sesion.actual()?.rol).toBe('LECTOR');
   });

@@ -7,7 +7,7 @@
     </nav>
     <div class="cuenta">
       @if (sesion.actual(); as usuario) {
-        <span class="correo">{{ usuario.correo }}</span>
+        <span class="correo" [title]="usuario.correo">{{ usuario.nombre }}</span>
         <button type="button" (click)="salir()">Cerrar sesión</button>
       } @else {
         <a routerLink="/acceso">Iniciar sesión</a>
