@@ -1,5 +1,9 @@
 package com.entreestantes.usuarios;
 
+import com.entreestantes.usuarios.entidad.Usuario;
+import com.entreestantes.usuarios.entidad.Rol;
+import com.entreestantes.usuarios.repositorio.UsuarioRepositorio;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

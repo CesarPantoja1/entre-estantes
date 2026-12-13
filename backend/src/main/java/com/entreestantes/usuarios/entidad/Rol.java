@@ -1,4 +1,4 @@
-package com.entreestantes.usuarios;
+package com.entreestantes.usuarios.entidad;
 
 public enum Rol {
     LECTOR,

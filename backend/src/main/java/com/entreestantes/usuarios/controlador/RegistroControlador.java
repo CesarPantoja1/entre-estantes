@@ -1,4 +1,8 @@
-package com.entreestantes.usuarios;
+package com.entreestantes.usuarios.controlador;
+
+import com.entreestantes.usuarios.entidad.Usuario;
+import com.entreestantes.usuarios.entidad.Rol;
+import com.entreestantes.usuarios.repositorio.UsuarioRepositorio;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;

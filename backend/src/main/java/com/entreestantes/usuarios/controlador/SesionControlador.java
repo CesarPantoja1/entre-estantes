@@ -1,4 +1,7 @@
-package com.entreestantes.usuarios;
+package com.entreestantes.usuarios.controlador;
+
+import com.entreestantes.usuarios.entidad.Usuario;
+import com.entreestantes.usuarios.repositorio.UsuarioRepositorio;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
