@@ -5,8 +5,17 @@
     <nav aria-label="Navegación principal">
       <a routerLink="/catalogo" routerLinkActive="active">Catálogo</a>
     </nav>
+    <div class="cuenta">
+      @if (sesion.actual(); as usuario) {
+        <span class="correo">{{ usuario.correo }}</span>
+        <button type="button" (click)="salir()">Cerrar sesión</button>
+      } @else {
+        <a routerLink="/acceso">Iniciar sesión</a>
+      }
+    </div>
   </div>
 </header>
+@if (errorSesion()) { <p class="error-sesion" role="alert">{{ errorSesion() }}</p> }
 <main id="contenido" class="shell">
   <router-outlet />
 </main>
