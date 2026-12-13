@@ -11,13 +11,27 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(SesionIntegracionTests.RutasDePrueba.class)
 class SesionIntegracionTests {
+    @TestConfiguration
+    @RestController
+    static class RutasDePrueba {
+        @GetMapping("/api/gestion/prueba-autorizacion")
+        String gestion() { return "gestión autorizada"; }
+
+        @GetMapping("/api/mostrador/prueba-autorizacion")
+        String mostrador() { return "mostrador autorizado"; }
+    }
     @LocalServerPort
     private int puerto;
     @Autowired
@@ -26,6 +40,45 @@ class SesionIntegracionTests {
     private PasswordEncoder encoder;
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Test
+    void autorizaGestionYMostradorSegunRol() throws Exception {
+        Usuario lector = usuarios.saveAndFlush(new Usuario("Lector", "roles-lector@ejemplo.com", encoder.encode("clave-prueba"), Rol.LECTOR));
+        Usuario personal = usuarios.saveAndFlush(new Usuario("Personal", "roles-personal@ejemplo.com", encoder.encode("clave-prueba"), Rol.PERSONAL));
+        Usuario gerente = usuarios.saveAndFlush(new Usuario("Gerente", "roles-gerente@ejemplo.com", encoder.encode("clave-prueba"), Rol.GERENTE));
+        try (HttpClient cliente = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            String gestion = "/api/gestion/prueba-autorizacion";
+            String mostrador = "/api/mostrador/prueba-autorizacion";
+            assertThat(get(cliente, gestion).statusCode()).isEqualTo(401);
+            assertThat(get(cliente, mostrador).statusCode()).isEqualTo(401);
+
+            iniciarSesion(cliente, "roles-lector");
+            assertThat(get(cliente, gestion).statusCode()).isEqualTo(403);
+            assertThat(get(cliente, mostrador).statusCode()).isEqualTo(403);
+            cerrarSesion(cliente);
+
+            iniciarSesion(cliente, "roles-personal");
+            assertThat(get(cliente, gestion).statusCode()).isEqualTo(403);
+            assertThat(get(cliente, mostrador).statusCode()).isEqualTo(200);
+            cerrarSesion(cliente);
+
+            iniciarSesion(cliente, "roles-gerente");
+            assertThat(get(cliente, gestion).statusCode()).isEqualTo(200);
+            assertThat(get(cliente, mostrador).statusCode()).isEqualTo(200);
+        } finally {
+            usuarios.deleteById(lector.getId());
+            usuarios.deleteById(personal.getId());
+            usuarios.deleteById(gerente.getId());
+        }
+    }
+
+    private void iniciarSesion(HttpClient cliente, String usuario) throws Exception {
+        assertThat(post(cliente, "/api/sesion", "correo=" + usuario + "%40ejemplo.com&contrasena=clave-prueba", token(cliente)).statusCode()).isEqualTo(204);
+    }
+
+    private void cerrarSesion(HttpClient cliente) throws Exception {
+        assertThat(post(cliente, "/api/sesion/cerrar", "", token(cliente)).statusCode()).isEqualTo(204);
+    }
 
     @Test
     void invalidaSesionCuandoCambiaElRolOSeDesactivaLaCuenta() throws Exception {

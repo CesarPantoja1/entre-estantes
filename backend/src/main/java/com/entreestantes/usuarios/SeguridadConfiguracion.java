@@ -41,6 +41,8 @@ class SeguridadConfiguracion {
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/libros", "/api/libros/**", "/api/health", "/api/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/sesion", "/api/registro").permitAll()
+                .requestMatchers("/api/gestion", "/api/gestion/**").hasRole("GERENTE")
+                .requestMatchers("/api/mostrador", "/api/mostrador/**").hasAnyRole("PERSONAL", "GERENTE")
                 .anyRequest().authenticated())
             .exceptionHandling(errores -> errores.authenticationEntryPoint(
                     (solicitud, respuesta, excepcion) -> respuesta.sendError(HttpServletResponse.SC_UNAUTHORIZED)))
