@@ -30,6 +30,10 @@ public class Libro {
     }
 
     public Libro(String titulo, String autor, String genero, String sinopsis) {
+        actualizar(titulo, autor, genero, sinopsis);
+    }
+
+    public void actualizar(String titulo, String autor, String genero, String sinopsis) {
         this.titulo = titulo;
         this.autor = autor;
         this.genero = genero;

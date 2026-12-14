@@ -51,6 +51,10 @@ Desde **Iniciar sesión** también puedes registrar una cuenta de lector. La API
 
 En cada petición autenticada se comprueba el estado y el rol de la cuenta en la base de datos. Si se desactiva, se elimina o cambia de rol, la sesión se invalida y es necesario volver a iniciar sesión. Esta comprobación añade una consulta a la base por petición autenticada.
 
+### Gestión de títulos en desarrollo
+
+Un gerente autenticado puede crear títulos con `POST /api/gestion/libros` y editarlos con `PUT /api/gestion/libros/{id}`. Ambos reciben JSON con `titulo`, `autor`, `genero` y `sinopsis`, y requieren el token CSRF. El registro y la gestión de ejemplares y la pantalla de administración se implementarán en los siguientes incrementos.
+
 <details>
 <summary>Configuración y recarga durante el desarrollo</summary>
 

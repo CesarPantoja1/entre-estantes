@@ -1,0 +1,94 @@
+package com.entreestantes.catalogo;
+
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.regex.Pattern;
+
+import com.entreestantes.usuarios.entidad.Rol;
+import com.entreestantes.usuarios.entidad.Usuario;
+import com.entreestantes.usuarios.repositorio.UsuarioRepositorio;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class GestionCatalogoIntegracionTests {
+    @LocalServerPort private int puerto;
+    @Autowired private UsuarioRepositorio usuarios;
+    @Autowired private PasswordEncoder encoder;
+    @Autowired private JdbcTemplate jdbc;
+
+    @Test
+    void soloGerentePuedeCrearYEditarTitulosValidos() throws Exception {
+        Usuario gerente = usuarios.saveAndFlush(new Usuario("Gerente", "gestion-gerente@ejemplo.com", encoder.encode("clave-prueba"), Rol.GERENTE));
+        Usuario lector = usuarios.saveAndFlush(new Usuario("Lector", "gestion-lector@ejemplo.com", encoder.encode("clave-prueba"), Rol.LECTOR));
+        Long libroId = null;
+        String datos = "{\"titulo\":\"  Libro de gestión  \",\"autor\":\"Autora\",\"genero\":\"Ensayo\",\"sinopsis\":\"Texto inicial\"}";
+        try (HttpClient cliente = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            assertThat(escribir(cliente, "POST", "/api/gestion/libros", datos, token(cliente)).statusCode()).isEqualTo(401);
+            iniciar(cliente, "gestion-lector");
+            assertThat(escribir(cliente, "POST", "/api/gestion/libros", datos, token(cliente)).statusCode()).isEqualTo(403);
+            assertThat(escribir(cliente, "PUT", "/api/gestion/libros/1", datos, token(cliente)).statusCode()).isEqualTo(403);
+            salir(cliente);
+            iniciar(cliente, "gestion-gerente");
+            assertThat(escribir(cliente, "POST", "/api/gestion/libros", datos, null).statusCode()).isEqualTo(403);
+            String csrf = token(cliente);
+            assertThat(escribir(cliente, "POST", "/api/gestion/libros", "{\"titulo\":\" \"}", csrf).statusCode()).isEqualTo(400);
+            HttpResponse<String> creado = escribir(cliente, "POST", "/api/gestion/libros", datos, csrf);
+            assertThat(creado.statusCode()).isEqualTo(201);
+            var id = Pattern.compile("\"id\":(\\d+)").matcher(creado.body());
+            assertThat(id.find()).isTrue();
+            libroId = Long.parseLong(id.group(1));
+            assertThat(creado.headers().firstValue("Location")).hasValue("/api/libros/" + libroId);
+            assertThat(creado.body()).contains("\"titulo\":\"Libro de gestión\"");
+            String actualizado = "{\"titulo\":\"Libro actualizado\",\"autor\":\"Otro autor\",\"genero\":\"Novela\",\"sinopsis\":\"Nueva sinopsis\"}";
+            assertThat(escribir(cliente, "PUT", "/api/gestion/libros/" + libroId, actualizado, csrf).statusCode()).isEqualTo(200);
+            assertThat(get(cliente, "/api/libros/" + libroId).body()).contains("Libro actualizado", "Nueva sinopsis");
+            assertThat(escribir(cliente, "PUT", "/api/gestion/libros/9223372036854775807", actualizado, csrf).statusCode()).isEqualTo(404);
+        } finally {
+            if (libroId != null) jdbc.update("DELETE FROM libro WHERE id = ?", libroId);
+            usuarios.deleteById(gerente.getId());
+            usuarios.deleteById(lector.getId());
+        }
+    }
+
+    private void iniciar(HttpClient cliente, String correo) throws Exception {
+        String cuerpo = "correo=" + correo + "%40ejemplo.com&contrasena=clave-prueba";
+        assertThat(enviar(cliente, "POST", "/api/sesion", cuerpo, "application/x-www-form-urlencoded", token(cliente)).statusCode()).isEqualTo(204);
+    }
+
+    private void salir(HttpClient cliente) throws Exception {
+        assertThat(enviar(cliente, "POST", "/api/sesion/cerrar", "", "application/x-www-form-urlencoded", token(cliente)).statusCode()).isEqualTo(204);
+    }
+
+    private String token(HttpClient cliente) throws Exception {
+        var matcher = Pattern.compile("\"token\":\"([^\"]+)\"").matcher(get(cliente, "/api/csrf").body());
+        assertThat(matcher.find()).isTrue();
+        return matcher.group(1);
+    }
+
+    private HttpResponse<String> get(HttpClient cliente, String ruta) throws Exception {
+        return cliente.send(HttpRequest.newBuilder(uri(ruta)).GET().build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> escribir(HttpClient cliente, String metodo, String ruta, String cuerpo, String csrf) throws Exception {
+        return enviar(cliente, metodo, ruta, cuerpo, "application/json", csrf);
+    }
+
+    private HttpResponse<String> enviar(HttpClient cliente, String metodo, String ruta, String cuerpo, String tipo, String csrf) throws Exception {
+        var solicitud = HttpRequest.newBuilder(uri(ruta)).header("Content-Type", tipo)
+                .method(metodo, HttpRequest.BodyPublishers.ofString(cuerpo));
+        if (csrf != null) solicitud.header("X-CSRF-TOKEN", csrf);
+        return cliente.send(solicitud.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private URI uri(String ruta) { return URI.create("http://localhost:" + puerto + ruta); }
+}
