@@ -1,4 +1,6 @@
-package com.entreestantes.usuarios;
+package com.entreestantes.usuarios.entidad;
+
+import com.entreestantes.usuarios.entidad.Rol;
 
 import java.util.Locale;
 import java.util.Objects;
@@ -51,7 +53,7 @@ public class Usuario {
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
     public String getCorreo() { return correo; }
-    String getContrasenaHash() { return contrasenaHash; }
+    public String getContrasenaHash() { return contrasenaHash; }
     public Rol getRol() { return rol; }
     public boolean isActivo() { return activo; }
 }

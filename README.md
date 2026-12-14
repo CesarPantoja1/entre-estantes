@@ -17,6 +17,8 @@ Sistema de biblioteca para buscar y reservar libros, gestionar ejemplares y regi
 
 Angular, Spring Boot y PostgreSQL se levantan como tres servicios de Docker Compose. Angular sirve la interfaz y reenvía las llamadas a `/api`. El backend usa Spring Data JPA con Hibernate para persistencia y Flyway para versionar el esquema.
 
+El backend organiza cada dominio en paquetes por responsabilidad: `controlador` recibe solicitudes HTTP, `servicio` coordina los casos de uso, `repositorio` accede a datos, `entidad` representa el modelo persistente y `dto` define contratos de entrada y salida. El módulo de usuarios incluye `seguridad` para la configuración y los filtros de sesión; la carga de demostración del catálogo está en `configuracion`. Las carpetas aparecen cuando el módulo las necesita.
+
 ```mermaid
 sequenceDiagram
     actor Lector as Navegador

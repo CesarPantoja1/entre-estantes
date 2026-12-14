@@ -1,4 +1,6 @@
-package com.entreestantes.usuarios;
+package com.entreestantes.usuarios.repositorio;
+
+import com.entreestantes.usuarios.entidad.Usuario;
 
 import java.util.Optional;
 

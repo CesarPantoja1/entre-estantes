@@ -1,5 +1,8 @@
 package com.entreestantes.catalogo;
 
+import com.entreestantes.catalogo.dto.CatalogoPagina;
+import com.entreestantes.catalogo.servicio.CatalogoServicio;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,7 +18,7 @@ class CatalogoConsultaTests {
     private JdbcTemplate jdbc;
 
     @Autowired
-    private CatalogoRepositorio catalogo;
+    private CatalogoServicio catalogo;
 
     @Test
     void filtraYPaginaSinPerderTitulosAgotados() {

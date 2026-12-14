@@ -1,5 +1,9 @@
 package com.entreestantes.usuarios;
 
+import com.entreestantes.usuarios.entidad.Usuario;
+import com.entreestantes.usuarios.entidad.Rol;
+import com.entreestantes.usuarios.repositorio.UsuarioRepositorio;
+
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.http.HttpClient;
