@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
+import com.entreestantes.usuarios.dto.SesionActual;
 import com.entreestantes.usuarios.entidad.Rol;
 import com.entreestantes.usuarios.entidad.Usuario;
 import com.entreestantes.usuarios.repositorio.UsuarioRepositorio;
@@ -42,7 +43,8 @@ public class UsuarioServicio {
         }
     }
 
-    public Optional<Usuario> buscarCuentaActiva(String correo) {
-        return usuarios.findByCorreo(correo).filter(Usuario::isActivo);
+    public Optional<SesionActual> buscarCuentaActiva(String correo) {
+        return usuarios.findByCorreo(correo).filter(Usuario::isActivo)
+                .map(usuario -> new SesionActual(usuario.getNombre(), usuario.getCorreo(), usuario.getRol().name()));
     }
 }

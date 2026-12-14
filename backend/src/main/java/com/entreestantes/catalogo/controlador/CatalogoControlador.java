@@ -1,6 +1,5 @@
 package com.entreestantes.catalogo.controlador;
 
-import com.entreestantes.catalogo.entidad.Libro;
 import com.entreestantes.catalogo.dto.LibroConsulta;
 import com.entreestantes.catalogo.dto.CatalogoPagina;
 import com.entreestantes.catalogo.servicio.CatalogoServicio;

@@ -1,6 +1,5 @@
 package com.entreestantes.usuarios.controlador;
 
-import com.entreestantes.usuarios.entidad.Usuario;
 import com.entreestantes.usuarios.dto.SesionActual;
 import com.entreestantes.usuarios.dto.TokenCsrf;
 import com.entreestantes.usuarios.servicio.UsuarioServicio;
@@ -27,8 +26,7 @@ class SesionControlador {
 
     @GetMapping("/api/sesion")
     SesionActual sesion(Authentication autenticacion) {
-        Usuario usuario = usuarios.buscarCuentaActiva(autenticacion.getName())
+        return usuarios.buscarCuentaActiva(autenticacion.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-        return new SesionActual(usuario.getNombre(), usuario.getCorreo(), usuario.getRol().name());
     }
 }
