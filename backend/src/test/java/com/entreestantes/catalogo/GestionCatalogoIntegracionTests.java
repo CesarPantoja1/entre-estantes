@@ -27,6 +27,47 @@ class GestionCatalogoIntegracionTests {
     @Autowired private JdbcTemplate jdbc;
 
     @Test
+    void registraYRetiraEjemplaresSinPermitirEstadosOcupados() throws Exception {
+        Usuario gerente = usuarios.saveAndFlush(new Usuario("Gerente", "ejemplares-gerente@ejemplo.com", encoder.encode("clave-prueba"), Rol.GERENTE));
+        Usuario lector = usuarios.saveAndFlush(new Usuario("Lector", "ejemplares-lector@ejemplo.com", encoder.encode("clave-prueba"), Rol.LECTOR));
+        Long libroId = jdbc.queryForObject("INSERT INTO libro(titulo, autor, genero, sinopsis) VALUES ('Libro de prueba','Autor','Novela','') RETURNING id", Long.class);
+        String ruta = "/api/gestion/libros/" + libroId + "/ejemplares";
+        try (HttpClient cliente = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            String datos = "{\"codigo\":\"EJEMPLAR-PRUEBA-01\"}";
+            assertThat(escribir(cliente, "POST", ruta, datos, token(cliente)).statusCode()).isEqualTo(401);
+            iniciar(cliente, "ejemplares-lector");
+            assertThat(escribir(cliente, "POST", ruta, datos, token(cliente)).statusCode()).isEqualTo(403);
+            salir(cliente);
+            iniciar(cliente, "ejemplares-gerente");
+            assertThat(escribir(cliente, "POST", ruta, datos, null).statusCode()).isEqualTo(403);
+            String csrf = token(cliente);
+            assertThat(escribir(cliente, "POST", ruta, "{\"codigo\":\" \"}", csrf).statusCode()).isEqualTo(400);
+            assertThat(escribir(cliente, "POST", "/api/gestion/libros/9223372036854775807/ejemplares", datos, csrf).statusCode()).isEqualTo(404);
+            HttpResponse<String> creado = escribir(cliente, "POST", ruta, datos, csrf);
+            assertThat(creado.statusCode()).isEqualTo(201);
+            var id = Pattern.compile("\"id\":(\\d+)").matcher(creado.body());
+            assertThat(id.find()).isTrue();
+            long ejemplarId = Long.parseLong(id.group(1));
+            assertThat(get(cliente, creado.headers().firstValue("Location").orElseThrow()).body()).contains("DISPONIBLE");
+            assertThat(escribir(cliente, "POST", ruta, datos, csrf).statusCode()).isEqualTo(409);
+            assertThat(get(cliente, "/api/libros/" + libroId).body()).contains("\"ejemplaresDisponibles\":1");
+            for (String estado : new String[] {"RESERVADO", "PRESTADO", "RETIRADO"}) {
+                jdbc.update("UPDATE ejemplar SET estado = ? WHERE id = ?", estado, ejemplarId);
+                assertThat(escribir(cliente, "POST", "/api/gestion/ejemplares/" + ejemplarId + "/retiro", "", csrf).statusCode()).isEqualTo(409);
+            }
+            jdbc.update("UPDATE ejemplar SET estado = 'EN_MANTENIMIENTO' WHERE id = ?", ejemplarId);
+            assertThat(escribir(cliente, "POST", "/api/gestion/ejemplares/" + ejemplarId + "/retiro", "", csrf).body()).contains("RETIRADO");
+            assertThat(get(cliente, "/api/libros/" + libroId).body()).contains("\"ejemplaresDisponibles\":0");
+            assertThat(escribir(cliente, "POST", "/api/gestion/ejemplares/9223372036854775807/retiro", "", csrf).statusCode()).isEqualTo(404);
+        } finally {
+            jdbc.update("DELETE FROM ejemplar WHERE libro_id = ?", libroId);
+            jdbc.update("DELETE FROM libro WHERE id = ?", libroId);
+            usuarios.deleteById(gerente.getId());
+            usuarios.deleteById(lector.getId());
+        }
+    }
+
+    @Test
     void soloGerentePuedeCrearYEditarTitulosValidos() throws Exception {
         Usuario gerente = usuarios.saveAndFlush(new Usuario("Gerente", "gestion-gerente@ejemplo.com", encoder.encode("clave-prueba"), Rol.GERENTE));
         Usuario lector = usuarios.saveAndFlush(new Usuario("Lector", "gestion-lector@ejemplo.com", encoder.encode("clave-prueba"), Rol.LECTOR));

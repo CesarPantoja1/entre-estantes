@@ -46,4 +46,11 @@ public class Ejemplar {
     public Libro getLibro() { return libro; }
     public String getCodigo() { return codigo; }
     public EstadoEjemplar getEstado() { return estado; }
+
+    public void retirar() {
+        if (estado != EstadoEjemplar.DISPONIBLE && estado != EstadoEjemplar.EN_MANTENIMIENTO) {
+            throw new IllegalStateException("El ejemplar no puede retirarse en su estado actual.");
+        }
+        estado = EstadoEjemplar.RETIRADO;
+    }
 }
