@@ -53,11 +53,13 @@ En cada petición autenticada se comprueba el estado y el rol de la cuenta en la
 
 ### Gestión de títulos en desarrollo
 
-Un gerente autenticado puede crear títulos con `POST /api/gestion/libros` y editarlos con `PUT /api/gestion/libros/{id}`. Ambos reciben JSON con `titulo`, `autor`, `genero` y `sinopsis`, y requieren el token CSRF. La pantalla de administración y las fotos de ejemplares se implementarán en los siguientes incrementos.
+Un gerente autenticado puede crear títulos con `POST /api/gestion/libros` y editarlos con `PUT /api/gestion/libros/{id}`. Ambos reciben JSON con `titulo`, `autor`, `genero` y `sinopsis`, y requieren el token CSRF. La pantalla de administración se implementará en los siguientes incrementos.
 
 Para registrar una copia, el gerente envía `POST /api/gestion/libros/{id}/ejemplares` con el JSON `{"codigo":"..."}`. El código debe ser único. Con `POST /api/gestion/ejemplares/{id}/retiro` puede retirar una copia disponible o en mantenimiento; las copias reservadas o prestadas se rechazan y las retiradas conservan su historial. Estas solicitudes también requieren CSRF.
 
 El gerente puede consultar las copias, incluidas las retiradas, mediante `GET /api/gestion/libros/{id}/ejemplares`. La respuesta admite `pagina` y `tamano` y devuelve el total para facilitar la navegación.
+
+Para añadir o reemplazar la foto de una copia, el gerente envía `PUT /api/gestion/ejemplares/{id}/foto` como `multipart/form-data`, con un campo `archivo` y el token CSRF. La API acepta imágenes JPEG o PNG válidas de hasta 2 MB y 16 megapíxeles. La foto se consulta con `GET` en la misma ruta; ambos accesos requieren el rol de gerente.
 
 <details>
 <summary>Configuración y recarga durante el desarrollo</summary>

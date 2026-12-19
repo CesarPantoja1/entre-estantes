@@ -1,6 +1,10 @@
 package com.entreestantes.catalogo;
 
 import java.net.CookieManager;
+import java.io.ByteArrayOutputStream;
+import java.awt.image.BufferedImage;
+import java.nio.charset.StandardCharsets;
+import javax.imageio.ImageIO;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -25,6 +29,63 @@ class GestionCatalogoIntegracionTests {
     @Autowired private UsuarioRepositorio usuarios;
     @Autowired private PasswordEncoder encoder;
     @Autowired private JdbcTemplate jdbc;
+
+    @Test
+    void guardaFotosValidasYRestringeSuAcceso() throws Exception {
+        Usuario gerente = usuarios.saveAndFlush(new Usuario("Gerente", "foto-gerente@ejemplo.com", encoder.encode("clave-prueba"), Rol.GERENTE));
+        Usuario lector = usuarios.saveAndFlush(new Usuario("Lector", "foto-lector@ejemplo.com", encoder.encode("clave-prueba"), Rol.LECTOR));
+        Long libroId = jdbc.queryForObject("INSERT INTO libro(titulo, autor, genero, sinopsis) VALUES ('Foto','Autor','Novela','') RETURNING id", Long.class);
+        Long ejemplarId = jdbc.queryForObject("INSERT INTO ejemplar(libro_id, codigo, estado) VALUES (?, 'FOTO-PRUEBA-01', 'DISPONIBLE') RETURNING id", Long.class, libroId);
+        String ruta = "/api/gestion/ejemplares/" + ejemplarId + "/foto";
+        try (HttpClient cliente = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            assertThat(get(cliente, ruta).statusCode()).isEqualTo(401);
+            iniciar(cliente, "foto-lector");
+            assertThat(get(cliente, ruta).statusCode()).isEqualTo(403);
+            assertThat(subirFoto(cliente, ruta, imagen("png"), token(cliente)).statusCode()).isEqualTo(403);
+            salir(cliente);
+            iniciar(cliente, "foto-gerente");
+            assertThat(get(cliente, ruta).statusCode()).isEqualTo(404);
+            assertThat(subirFoto(cliente, ruta, imagen("png"), null).statusCode()).isEqualTo(403);
+            String csrf = token(cliente);
+            assertThat(subirFoto(cliente, ruta, "no es imagen".getBytes(StandardCharsets.UTF_8), csrf).statusCode()).isEqualTo(400);
+            assertThat(subirFoto(cliente, ruta, new byte[2 * 1024 * 1024 + 1], csrf).statusCode()).isEqualTo(413);
+            assertThat(subirFoto(cliente, "/api/gestion/ejemplares/9223372036854775807/foto", imagen("png"), csrf).statusCode()).isEqualTo(404);
+            byte[] png = imagen("png");
+            assertThat(subirFoto(cliente, ruta, png, csrf).statusCode()).isEqualTo(204);
+            HttpResponse<byte[]> respuesta = cliente.send(HttpRequest.newBuilder(uri(ruta)).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+            assertThat(respuesta.statusCode()).isEqualTo(200);
+            assertThat(respuesta.headers().firstValue("Content-Type")).hasValue("image/png");
+            assertThat(respuesta.body()).isEqualTo(png);
+            byte[] jpg = imagen("jpeg");
+            assertThat(subirFoto(cliente, ruta, jpg, csrf).statusCode()).isEqualTo(204);
+            HttpResponse<byte[]> reemplazo = cliente.send(HttpRequest.newBuilder(uri(ruta)).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+            assertThat(reemplazo.headers().firstValue("Content-Type")).hasValue("image/jpeg");
+            assertThat(reemplazo.body()).isEqualTo(jpg);
+        } finally {
+            jdbc.update("DELETE FROM foto_ejemplar WHERE ejemplar_id = ?", ejemplarId);
+            jdbc.update("DELETE FROM ejemplar WHERE id = ?", ejemplarId);
+            jdbc.update("DELETE FROM libro WHERE id = ?", libroId);
+            usuarios.deleteById(gerente.getId());
+            usuarios.deleteById(lector.getId());
+        }
+    }
+
+    private byte[] imagen(String formato) throws Exception {
+        var salida = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), formato, salida);
+        return salida.toByteArray();
+    }
+
+    private HttpResponse<String> subirFoto(HttpClient cliente, String ruta, byte[] datos, String csrf) throws Exception {
+        var salida = new ByteArrayOutputStream();
+        salida.write("--limite-prueba\r\nContent-Disposition: form-data; name=\"archivo\"; filename=\"foto\"\r\nContent-Type: application/octet-stream\r\n\r\n".getBytes(StandardCharsets.UTF_8));
+        salida.write(datos);
+        salida.write("\r\n--limite-prueba--\r\n".getBytes(StandardCharsets.UTF_8));
+        var solicitud = HttpRequest.newBuilder(uri(ruta)).header("Content-Type", "multipart/form-data; boundary=limite-prueba")
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(salida.toByteArray()));
+        if (csrf != null) solicitud.header("X-CSRF-TOKEN", csrf);
+        return cliente.send(solicitud.build(), HttpResponse.BodyHandlers.ofString());
+    }
 
     @Test
     void registraYRetiraEjemplaresSinPermitirEstadosOcupados() throws Exception {
