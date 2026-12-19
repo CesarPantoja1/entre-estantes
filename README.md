@@ -57,6 +57,8 @@ Un gerente autenticado puede crear títulos con `POST /api/gestion/libros` y edi
 
 Para registrar una copia, el gerente envía `POST /api/gestion/libros/{id}/ejemplares` con el JSON `{"codigo":"..."}`. El código debe ser único. Con `POST /api/gestion/ejemplares/{id}/retiro` puede retirar una copia disponible o en mantenimiento; las copias reservadas o prestadas se rechazan y las retiradas conservan su historial. Estas solicitudes también requieren CSRF.
 
+El gerente puede consultar las copias, incluidas las retiradas, mediante `GET /api/gestion/libros/{id}/ejemplares`. La respuesta admite `pagina` y `tamano` y devuelve el total para facilitar la navegación.
+
 <details>
 <summary>Configuración y recarga durante el desarrollo</summary>
 

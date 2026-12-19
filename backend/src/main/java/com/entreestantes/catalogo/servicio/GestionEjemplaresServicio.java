@@ -3,12 +3,14 @@ package com.entreestantes.catalogo.servicio;
 import java.util.Optional;
 
 import com.entreestantes.catalogo.dto.EjemplarGestion;
+import com.entreestantes.catalogo.dto.PaginaEjemplares;
 import com.entreestantes.catalogo.entidad.Ejemplar;
 import com.entreestantes.catalogo.entidad.EstadoEjemplar;
 import com.entreestantes.catalogo.repositorio.EjemplarRepositorio;
 import com.entreestantes.catalogo.repositorio.LibroRepositorio;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -47,6 +49,14 @@ public class GestionEjemplaresServicio {
     @Transactional(readOnly = true)
     public Optional<EjemplarGestion> obtener(long id) {
         return ejemplares.findById(id).map(this::convertir);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<PaginaEjemplares> listar(long libroId, int pagina, int tamano) {
+        if (!libros.existsById(libroId)) return Optional.empty();
+        var resultado = ejemplares.findByLibroIdOrderByIdAsc(libroId, PageRequest.of(pagina, tamano));
+        return Optional.of(new PaginaEjemplares(resultado.map(this::convertir).getContent(),
+                pagina, tamano, resultado.getTotalElements()));
     }
 
     private String sqlState(Throwable ex) {

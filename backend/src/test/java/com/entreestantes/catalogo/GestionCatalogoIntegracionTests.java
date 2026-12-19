@@ -34,11 +34,17 @@ class GestionCatalogoIntegracionTests {
         String ruta = "/api/gestion/libros/" + libroId + "/ejemplares";
         try (HttpClient cliente = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
             String datos = "{\"codigo\":\"EJEMPLAR-PRUEBA-01\"}";
+            assertThat(get(cliente, ruta).statusCode()).isEqualTo(401);
             assertThat(escribir(cliente, "POST", ruta, datos, token(cliente)).statusCode()).isEqualTo(401);
             iniciar(cliente, "ejemplares-lector");
+            assertThat(get(cliente, ruta).statusCode()).isEqualTo(403);
             assertThat(escribir(cliente, "POST", ruta, datos, token(cliente)).statusCode()).isEqualTo(403);
             salir(cliente);
             iniciar(cliente, "ejemplares-gerente");
+            assertThat(get(cliente, ruta).body()).contains("\"total\":0", "\"ejemplares\":[]");
+            assertThat(get(cliente, ruta + "?pagina=-1").statusCode()).isEqualTo(400);
+            assertThat(get(cliente, ruta + "?tamano=101").statusCode()).isEqualTo(400);
+            assertThat(get(cliente, "/api/gestion/libros/9223372036854775807/ejemplares").statusCode()).isEqualTo(404);
             assertThat(escribir(cliente, "POST", ruta, datos, null).statusCode()).isEqualTo(403);
             String csrf = token(cliente);
             assertThat(escribir(cliente, "POST", ruta, "{\"codigo\":\" \"}", csrf).statusCode()).isEqualTo(400);
@@ -49,6 +55,8 @@ class GestionCatalogoIntegracionTests {
             assertThat(id.find()).isTrue();
             long ejemplarId = Long.parseLong(id.group(1));
             assertThat(get(cliente, creado.headers().firstValue("Location").orElseThrow()).body()).contains("DISPONIBLE");
+            assertThat(get(cliente, ruta + "?pagina=0&tamano=1").body()).contains("EJEMPLAR-PRUEBA-01", "\"total\":1");
+            assertThat(get(cliente, ruta + "?pagina=1&tamano=1").body()).contains("\"ejemplares\":[]", "\"total\":1");
             assertThat(escribir(cliente, "POST", ruta, datos, csrf).statusCode()).isEqualTo(409);
             assertThat(get(cliente, "/api/libros/" + libroId).body()).contains("\"ejemplaresDisponibles\":1");
             for (String estado : new String[] {"RESERVADO", "PRESTADO", "RETIRADO"}) {
@@ -57,6 +65,7 @@ class GestionCatalogoIntegracionTests {
             }
             jdbc.update("UPDATE ejemplar SET estado = 'EN_MANTENIMIENTO' WHERE id = ?", ejemplarId);
             assertThat(escribir(cliente, "POST", "/api/gestion/ejemplares/" + ejemplarId + "/retiro", "", csrf).body()).contains("RETIRADO");
+            assertThat(get(cliente, ruta).body()).contains("EJEMPLAR-PRUEBA-01", "RETIRADO");
             assertThat(get(cliente, "/api/libros/" + libroId).body()).contains("\"ejemplaresDisponibles\":0");
             assertThat(escribir(cliente, "POST", "/api/gestion/ejemplares/9223372036854775807/retiro", "", csrf).statusCode()).isEqualTo(404);
         } finally {
