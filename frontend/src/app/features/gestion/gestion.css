@@ -1,0 +1,19 @@
+.gestion { padding: 38px 0 70px; }
+.cabecera, .barra, .form-cabecera { display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+.cabecera { padding-bottom: 26px; border-bottom: 1px solid #d7cabe; }
+h1, h2, h3 { font-family: Georgia, serif; color: #35182a; } h1 { font-size: clamp(30px, 3vw, 43px); letter-spacing: -.04em; margin: 5px 0; } h2 { font-size: 23px; margin: 0; }
+p { color: #706059; margin: 6px 0 0; } .etiqueta { font-size: 11px; letter-spacing: .13em; font-weight: 700; color: #886c5f; }
+button, input, textarea { font: inherit; } button { cursor: pointer; } button:disabled { cursor: not-allowed; opacity: .5; }
+.principal, .secundario, .buscador button, .paginacion button { border-radius: 4px; padding: 10px 15px; min-height: 42px; }
+.principal { background: #492638; border: 1px solid #492638; color: white; font-weight: 650; white-space: nowrap; }
+.secundario, .buscador button, .paginacion button { background: #fffdf9; border: 1px solid #cfc1b6; color: #492638; }
+.barra { padding: 30px 0 18px; } .barra p, .form-cabecera p { font-size: 13px; } .buscador { display: flex; gap: 8px; }
+input, textarea { border: 1px solid #d6c9bf; border-radius: 4px; background: white; color: #301f27; padding: 10px 12px; min-width: 0; }
+.buscador input { width: min(300px, 40vw); } .tabla-wrap { overflow-x: auto; background: #fffdf9; border: 1px solid #e5dcd3; border-radius: 5px; }
+table { width: 100%; border-collapse: collapse; text-align: left; min-width: 650px; } th, td { padding: 15px 18px; border-bottom: 1px solid #eee6df; } thead th { font: 600 12px system-ui, sans-serif; color: #776860; background: #f6f1e9; } tbody th { font-weight: 650; } tbody tr:last-child > * { border-bottom: 0; }
+.estado-stock { color: #4f6540; background: #eaf0e4; border-radius: 20px; padding: 4px 9px; font-size: 12px; white-space: nowrap; } .texto { border: 0; background: transparent; color: #66364e; text-decoration: underline; font-weight: 650; }
+.paginacion { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; color: #74645c; font-size: 13px; gap: 12px; } .paginacion button + button { margin-left: 8px; }
+.formulario { margin-top: 24px; padding: 25px; background: #fffdf9; border: 1px solid #e1d7ce; border-radius: 5px; } .formulario form { display: grid; gap: 15px; margin-top: 20px; } .campos { display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 15px; }
+label { display: grid; gap: 6px; font-size: 13px; font-weight: 650; } label small { color: #776860; font-weight: 400; } textarea { resize: vertical; } .acciones { display: flex; justify-content: end; gap: 10px; }
+.estado { padding: 30px 0; color: #706059; } .aviso, .error { padding: 12px 14px; border-radius: 4px; margin: 18px 0; } .aviso { color: #345a35; background: #e8f0e6; } .error { color: #962f2d; background: #fbecea; } .aviso span, .error span { font-weight: 700; border: 1px solid currentColor; border-radius: 50%; padding: 0 5px; margin-right: 5px; }
+@media (max-width: 700px) { .cabecera, .barra { align-items: stretch; flex-direction: column; } .campos { grid-template-columns: 1fr; } .buscador input { width: 100%; flex: 1; } .gestion { padding-top: 24px; } }
