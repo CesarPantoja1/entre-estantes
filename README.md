@@ -53,7 +53,7 @@ En cada petición autenticada se comprueba el estado y el rol de la cuenta en la
 
 ### Gestión de títulos en desarrollo
 
-Un gerente autenticado puede buscar, crear y editar títulos desde **Gestión**. La API ofrece `POST /api/gestion/libros` y `PUT /api/gestion/libros/{id}` con JSON que contiene `titulo`, `autor`, `genero` y `sinopsis`; ambas operaciones requieren el token CSRF. La gestión visual de ejemplares se incorporará en los siguientes incrementos.
+Un gerente autenticado puede buscar, crear y editar títulos desde **Gestión**. En cada título puede consultar, registrar y retirar ejemplares y añadir o cambiar sus fotos. La API ofrece `POST /api/gestion/libros` y `PUT /api/gestion/libros/{id}` con JSON que contiene `titulo`, `autor`, `genero` y `sinopsis`; ambas operaciones requieren el token CSRF.
 
 Para registrar una copia, el gerente envía `POST /api/gestion/libros/{id}/ejemplares` con el JSON `{"codigo":"..."}`. El código debe ser único. Con `POST /api/gestion/ejemplares/{id}/retiro` puede retirar una copia disponible o en mantenimiento; las copias reservadas o prestadas se rechazan y las retiradas conservan su historial. Estas solicitudes también requieren CSRF.
 
