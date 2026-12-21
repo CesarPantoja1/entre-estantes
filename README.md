@@ -49,7 +49,27 @@ El catálogo sigue siendo público. Para iniciar sesión mediante la API, primer
 
 Desde **Iniciar sesión** también puedes registrar una cuenta de lector. La API recibe `POST /api/registro` con `nombre`, `correo` y `contrasena` en JSON y requiere el token CSRF. El registro asigna únicamente el rol lector y guarda un hash BCrypt; no hay cuentas de demostración creadas por defecto. Las rutas bajo `/api/gestion` están reservadas al gerente; las de `/api/mostrador`, al personal y al gerente. Las operaciones concretas de estas áreas llegarán en historias posteriores.
 
+Para probar Gestión en el entorno local, primero registra tu propia cuenta desde la interfaz. Con los valores predeterminados de Compose, abre PostgreSQL con `docker compose exec db psql -U entre_estantes -d entre_estantes` y ejecuta estos comandos interactivos:
+
+```sql
+\prompt 'Correo de la cuenta local: ' correo
+UPDATE usuario SET rol = 'GERENTE' WHERE correo = lower(trim(:'correo'));
+\q
+```
+
+Confirma que PostgreSQL indique `UPDATE 1` y vuelve a iniciar sesión para aplicar el nuevo rol. Si cambiaste el usuario o el nombre de la base en `.env`, utiliza esos valores en el comando. Este procedimiento es exclusivamente para la base local de desarrollo; la administración de cuentas para otros entornos queda pendiente.
+
 En cada petición autenticada se comprueba el estado y el rol de la cuenta en la base de datos. Si se desactiva, se elimina o cambia de rol, la sesión se invalida y es necesario volver a iniciar sesión. Esta comprobación añade una consulta a la base por petición autenticada.
+
+### Gestión de títulos en desarrollo
+
+Un gerente autenticado puede buscar, crear y editar títulos desde **Gestión**. En cada título puede consultar, registrar y retirar ejemplares y añadir o cambiar sus fotos. La API ofrece `POST /api/gestion/libros` y `PUT /api/gestion/libros/{id}` con JSON que contiene `titulo`, `autor`, `genero` y `sinopsis`; ambas operaciones requieren el token CSRF.
+
+Para registrar una copia, el gerente envía `POST /api/gestion/libros/{id}/ejemplares` con el JSON `{"codigo":"..."}`. El código debe ser único. Con `POST /api/gestion/ejemplares/{id}/retiro` puede retirar una copia disponible o en mantenimiento; las copias reservadas o prestadas se rechazan y las retiradas conservan su historial. Estas solicitudes también requieren CSRF.
+
+El gerente puede consultar las copias, incluidas las retiradas, mediante `GET /api/gestion/libros/{id}/ejemplares`. La respuesta admite `pagina` y `tamano` y devuelve el total para facilitar la navegación.
+
+Para añadir o reemplazar la foto de una copia, el gerente envía `PUT /api/gestion/ejemplares/{id}/foto` como `multipart/form-data`, con un campo `archivo` y el token CSRF. La API acepta imágenes JPEG o PNG válidas de hasta 2 MB y 16 megapíxeles. La foto se consulta con `GET` en la misma ruta; ambos accesos requieren el rol de gerente.
 
 <details>
 <summary>Configuración y recarga durante el desarrollo</summary>

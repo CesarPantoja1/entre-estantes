@@ -1,0 +1,59 @@
+<section class="gestion" aria-labelledby="gestion-titulo">
+  @if (comprobando()) { <p role="status">Comprobando sesión…</p> }
+  @else if (sesion.actual()?.rol !== 'GERENTE') {
+    <div class="estado"><h1 id="gestion-titulo">Acceso a gestión</h1><p>Esta sección está disponible para gerentes. Inicia sesión con una cuenta autorizada.</p><a href="/acceso">Ir a iniciar sesión</a></div>
+  } @else {
+    <header class="cabecera"><div><p class="etiqueta">BIBLIOTECA · GESTIÓN</p><h1 id="gestion-titulo">Títulos del catálogo</h1><p>Organiza la información de los libros de tu biblioteca.</p></div><button class="principal" type="button" (click)="nuevo()">+ Nuevo título</button></header>
+    @if (aviso()) { <p class="aviso" role="status"><span aria-hidden="true">✓</span> {{ aviso() }}</p> }
+    @if (error()) { <p class="error" role="alert"><span aria-hidden="true">×</span> {{ error() }}</p> }
+    @if (formularioVisible()) {
+      <section class="formulario" aria-labelledby="form-titulo">
+        <div class="form-cabecera"><div><h2 id="form-titulo">{{ editando() === null ? 'Añadir un título' : 'Editar título' }}</h2><p>Completa los datos que verán los lectores.</p></div><button type="button" class="texto" (click)="formularioVisible.set(false)">Cancelar</button></div>
+        <form (submit)="guardar($event)">
+          <div class="campos"><label>Título <input [formField]="campos.titulo" autocomplete="off" aria-describedby="limite-titulo" /><small id="limite-titulo">Hasta 200 caracteres</small></label>
+          <label>Autor o autora <input [formField]="campos.autor" autocomplete="off" /></label>
+          <label>Género <input [formField]="campos.genero" autocomplete="off" /></label></div>
+          <label>Sinopsis <textarea [formField]="campos.sinopsis" rows="4"></textarea><small>Opcional · hasta 10 000 caracteres</small></label>
+          <div class="acciones"><button type="button" class="secundario" (click)="formularioVisible.set(false)">Cancelar</button><button class="principal" type="submit" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar título' }}</button></div>
+        </form>
+      </section>
+    }
+    <div class="barra"><div><h2>Todos los títulos</h2><p>Consulta y actualiza los datos del catálogo.</p></div><form class="buscador" (submit)="buscar($event)"><label class="sr-only" for="buscar-gestion">Buscar por título o autor</label><input id="buscar-gestion" type="search" placeholder="Buscar título o autor…" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" /><button type="submit">Buscar</button></form></div>
+    @if (cargando()) { <p class="estado" role="status">Cargando títulos…</p> }
+    @else if (resultado(); as pagina) {
+      @if (pagina.libros.length === 0) { <div class="estado"><h3>No encontramos títulos</h3><p>Prueba otra búsqueda o añade un libro.</p></div> }
+      @else {
+        <div class="tabla-wrap"><table><thead><tr><th scope="col">Título</th><th scope="col">Autor</th><th scope="col">Género</th><th scope="col">Disponibilidad</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead><tbody>
+          @for (libro of pagina.libros; track libro.id) { <tr><th scope="row">{{ libro.titulo }}</th><td>{{ libro.autor }}</td><td>{{ libro.genero }}</td><td><span class="estado-stock">{{ libro.ejemplaresDisponibles }} {{ libro.ejemplaresDisponibles === 1 ? 'disponible' : 'disponibles' }}</span></td><td><div class="acciones-fila"><button type="button" class="texto" (click)="editar(libro)" [attr.aria-label]="'Editar ' + libro.titulo">Editar</button><button type="button" class="texto" [disabled]="operandoCopia()" (click)="abrirCopias(libro)" [attr.aria-label]="'Ver ejemplares de ' + libro.titulo">Ejemplares</button></div></td></tr> }
+        </tbody></table></div>
+        <div class="paginacion"><span>{{ pagina.total }} títulos · Página {{ pagina.pagina + 1 }}</span><div><button type="button" [disabled]="pagina.pagina === 0" (click)="cargar(pagina.pagina - 1)">Anterior</button><button type="button" [disabled]="(pagina.pagina + 1) * pagina.tamano >= pagina.total" (click)="cargar(pagina.pagina + 1)">Siguiente</button></div></div>
+      }
+    }
+    @if (seleccionado(); as libro) {
+      <section class="copias" aria-labelledby="copias-titulo">
+        <div class="form-cabecera"><div><p class="etiqueta">EJEMPLARES</p><h2 id="copias-titulo">{{ libro.titulo }}</h2><p>Consulta cada copia y administra su estado y fotografía.</p></div><button type="button" class="texto" [disabled]="operandoCopia()" (click)="cerrarCopias()">Cerrar</button></div>
+        @if (avisoCopia()) { <p class="aviso" role="status"><span aria-hidden="true">✓</span> {{ avisoCopia() }}</p> }
+        @if (errorCopia()) { <p class="error" role="alert"><span aria-hidden="true">×</span> {{ errorCopia() }}</p> }
+        <form class="registro-copia" (submit)="registrarCopia($event)"><label>Código del ejemplar <input [formField]="campoCodigo.valor" autocomplete="off" placeholder="Ej. BIB-001" /></label><button type="submit" class="principal" [disabled]="operandoCopia()">Añadir ejemplar</button></form>
+        @if (cargandoCopias()) { <p class="estado" role="status">Cargando ejemplares…</p> }
+        @else if (copias(); as paginaCopias) {
+          @if (paginaCopias.ejemplares.length === 0) { <p class="estado">Este título todavía no tiene ejemplares en esta página.</p> }
+          @else {
+            <ul class="lista-copias">
+              @for (ejemplar of paginaCopias.ejemplares; track ejemplar.id) {
+                <li class="copia"><div class="foto"><span aria-hidden="true">▧</span><img [src]="'/api/gestion/ejemplares/' + ejemplar.id + '/foto?v=' + revisionFoto()" [alt]="'Foto del ejemplar ' + ejemplar.codigo" (error)="$any($event.target).style.display = 'none'" (load)="$any($event.target).style.display = 'block'" /></div>
+                  <div class="datos-copia"><strong>{{ ejemplar.codigo }}</strong><span class="estado-copia">{{ estadoCopia(ejemplar.estado) }}</span></div>
+                  <div class="acciones-copia"><label class="subir-foto">Añadir o cambiar foto<input type="file" accept="image/jpeg,image/png" [disabled]="operandoCopia()" (change)="cambiarFoto($event, ejemplar)" [attr.aria-label]="'Añadir o cambiar foto de ' + ejemplar.codigo" /></label>
+                    @if (ejemplar.estado === 'DISPONIBLE' || ejemplar.estado === 'EN_MANTENIMIENTO') { <button type="button" class="texto" [disabled]="operandoCopia()" (click)="confirmacionRetiro.set(ejemplar.id)">Retirar</button> }
+                  </div>
+                  @if (confirmacionRetiro() === ejemplar.id) { <div class="confirmacion"><p>¿Retirar {{ ejemplar.codigo }}? El ejemplar conservará su historial.</p><div><button type="button" class="secundario" [disabled]="operandoCopia()" (click)="confirmacionRetiro.set(null)">Cancelar</button><button type="button" class="principal" [disabled]="operandoCopia()" (click)="retirarCopia(ejemplar)">Confirmar retiro</button></div></div> }
+                </li>
+              }
+            </ul>
+          }
+          <div class="paginacion"><span>{{ paginaCopias.total }} {{ paginaCopias.total === 1 ? 'ejemplar' : 'ejemplares' }} · Página {{ paginaCopias.pagina + 1 }}</span><div><button type="button" [disabled]="operandoCopia() || paginaCopias.pagina === 0" (click)="cargarCopias(paginaCopias.pagina - 1)">Anterior</button><button type="button" [disabled]="operandoCopia() || (paginaCopias.pagina + 1) * paginaCopias.tamano >= paginaCopias.total" (click)="cargarCopias(paginaCopias.pagina + 1)">Siguiente</button></div></div>
+        }
+      </section>
+    }
+  }
+</section>
