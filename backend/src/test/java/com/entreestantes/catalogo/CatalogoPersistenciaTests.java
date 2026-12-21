@@ -1,5 +1,9 @@
 package com.entreestantes.catalogo;
 
+import com.entreestantes.catalogo.entidad.Libro;
+import com.entreestantes.catalogo.entidad.Ejemplar;
+import com.entreestantes.catalogo.entidad.EstadoEjemplar;
+
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

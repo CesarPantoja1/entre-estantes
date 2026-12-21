@@ -38,4 +38,30 @@ class EntreEstantesApiApplicationTests {
 			assertThat(response.body()).contains("\"status\":\"UP\"");
 		}
 	}
+
+	@Test
+	void catalogoMantieneContratoHttpYValidaciones() throws Exception {
+		Long id = jdbc.queryForObject(
+				"INSERT INTO libro(titulo, autor, genero, sinopsis) VALUES (?, ?, ?, ?) RETURNING id",
+				Long.class, "Prueba contrato HTTP", "Autora prueba", "Ensayo", "Sinopsis de prueba");
+		try (HttpClient client = HttpClient.newHttpClient()) {
+			HttpResponse<String> listado = consultar(client, "/api/libros?buscar=Prueba%20contrato%20HTTP");
+			assertThat(listado.statusCode()).isEqualTo(200);
+			assertThat(listado.body()).contains("Prueba contrato HTTP", "\"ejemplaresDisponibles\":0", "\"total\":1");
+			HttpResponse<String> detalle = consultar(client, "/api/libros/" + id);
+			assertThat(detalle.statusCode()).isEqualTo(200);
+			assertThat(detalle.body()).contains("Autora prueba", "Sinopsis de prueba");
+			assertThat(consultar(client, "/api/libros?pagina=-1").statusCode()).isEqualTo(400);
+			assertThat(consultar(client, "/api/libros?tamano=101").statusCode()).isEqualTo(400);
+			assertThat(consultar(client, "/api/libros/9223372036854775807").statusCode()).isEqualTo(404);
+		} finally {
+			jdbc.update("DELETE FROM libro WHERE id = ?", id);
+		}
+	}
+
+	private HttpResponse<String> consultar(HttpClient cliente, String ruta) throws Exception {
+		HttpRequest solicitud = HttpRequest.newBuilder(URI.create("http://localhost:" + port + ruta))
+				.timeout(Duration.ofSeconds(5)).GET().build();
+		return cliente.send(solicitud, HttpResponse.BodyHandlers.ofString());
+	}
 }

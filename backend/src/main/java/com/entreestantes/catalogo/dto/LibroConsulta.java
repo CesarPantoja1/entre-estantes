@@ -1,4 +1,4 @@
-package com.entreestantes.catalogo;
+package com.entreestantes.catalogo.dto;
 
 public record LibroConsulta(
         long id,
