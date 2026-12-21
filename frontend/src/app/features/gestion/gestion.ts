@@ -40,6 +40,7 @@ export class Gestion {
   protected readonly campoCodigo = form(this.codigo);
   protected readonly revisionFoto = signal(0);
   private secuenciaCopias = 0;
+  private secuenciaTitulos = 0;
 
   constructor() { void this.iniciar(); }
   private async iniciar(): Promise<void> {
@@ -48,10 +49,14 @@ export class Gestion {
     if (this.sesion.actual()?.rol === 'GERENTE') await this.cargar(0);
   }
   protected async cargar(pagina: number): Promise<void> {
+    const secuencia = ++this.secuenciaTitulos;
     this.cargando.set(true); this.error.set('');
-    try { this.resultado.set(await firstValueFrom(this.catalogo.buscar(this.busqueda(), '', false, pagina))); }
-    catch { this.error.set('No pudimos cargar los títulos. Inténtalo de nuevo.'); }
-    finally { this.cargando.set(false); }
+    try {
+      const resultado = await firstValueFrom(this.catalogo.buscar(this.busqueda(), '', false, pagina));
+      if (secuencia === this.secuenciaTitulos) this.resultado.set(resultado);
+    } catch {
+      if (secuencia === this.secuenciaTitulos) this.error.set('No pudimos cargar los títulos. Inténtalo de nuevo.');
+    } finally { if (secuencia === this.secuenciaTitulos) this.cargando.set(false); }
   }
   protected buscar(evento: Event): void { evento.preventDefault(); void this.cargar(0); }
   protected nuevo(): void {
