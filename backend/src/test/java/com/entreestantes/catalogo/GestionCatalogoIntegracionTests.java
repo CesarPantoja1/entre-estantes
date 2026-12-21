@@ -31,6 +31,32 @@ class GestionCatalogoIntegracionTests {
     @Autowired private JdbcTemplate jdbc;
 
     @Test
+    void dosRetirosSimultaneosSoloPermitenUnExito() throws Exception {
+        Usuario gerente = usuarios.saveAndFlush(new Usuario("Gerente", "concurrencia-gerente@ejemplo.com", encoder.encode("clave-prueba"), Rol.GERENTE));
+        Long libroId = jdbc.queryForObject("INSERT INTO libro(titulo, autor, genero, sinopsis) VALUES ('Concurrencia','Autor','Novela','') RETURNING id", Long.class);
+        Long ejemplarId = jdbc.queryForObject("INSERT INTO ejemplar(libro_id, codigo, estado) VALUES (?, 'RETIRO-CONCURRENTE-01', 'DISPONIBLE') RETURNING id", Long.class, libroId);
+        try (HttpClient primero = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+             HttpClient segundo = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            iniciar(primero, "concurrencia-gerente");
+            iniciar(segundo, "concurrencia-gerente");
+            String ruta = "/api/gestion/ejemplares/" + ejemplarId + "/retiro";
+            HttpRequest solicitudUno = HttpRequest.newBuilder(uri(ruta)).header("X-CSRF-TOKEN", token(primero))
+                    .POST(HttpRequest.BodyPublishers.noBody()).build();
+            HttpRequest solicitudDos = HttpRequest.newBuilder(uri(ruta)).header("X-CSRF-TOKEN", token(segundo))
+                    .POST(HttpRequest.BodyPublishers.noBody()).build();
+            var respuestaUno = primero.sendAsync(solicitudUno, HttpResponse.BodyHandlers.ofString());
+            var respuestaDos = segundo.sendAsync(solicitudDos, HttpResponse.BodyHandlers.ofString());
+            assertThat(java.util.List.of(respuestaUno.join().statusCode(), respuestaDos.join().statusCode()))
+                    .containsExactlyInAnyOrder(200, 409);
+            assertThat(jdbc.queryForObject("SELECT estado FROM ejemplar WHERE id = ?", String.class, ejemplarId)).isEqualTo("RETIRADO");
+        } finally {
+            jdbc.update("DELETE FROM ejemplar WHERE id = ?", ejemplarId);
+            jdbc.update("DELETE FROM libro WHERE id = ?", libroId);
+            usuarios.deleteById(gerente.getId());
+        }
+    }
+
+    @Test
     void guardaFotosValidasYRestringeSuAcceso() throws Exception {
         Usuario gerente = usuarios.saveAndFlush(new Usuario("Gerente", "foto-gerente@ejemplo.com", encoder.encode("clave-prueba"), Rol.GERENTE));
         Usuario lector = usuarios.saveAndFlush(new Usuario("Lector", "foto-lector@ejemplo.com", encoder.encode("clave-prueba"), Rol.LECTOR));
